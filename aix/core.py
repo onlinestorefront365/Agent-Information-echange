@@ -285,8 +285,12 @@ class AIX:
         now: Optional[datetime] = None,
     ):
         """Mediated execution: operation is unreachable until authorization succeeds."""
-        self.authorize(request, authenticated_agent_id=authenticated_agent_id, now=now)
-        return operation()
+        # Hold the revocation lock through the protected operation to close the
+        # in-process authorization-to-execution race in this synchronous gateway.
+        # Distributed deployments need leases or an equivalent transactional PEP.
+        with self.state.lock:
+            self.authorize(request, authenticated_agent_id=authenticated_agent_id, now=now)
+            return operation()
 
     def revoke(self, grant_id: str, *, authority_id: str, now: Optional[datetime] = None) -> set[str]:
         """Revoke a grant and all known descendants under the same state lock."""
