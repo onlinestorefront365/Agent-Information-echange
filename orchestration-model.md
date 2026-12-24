@@ -64,7 +64,7 @@ Under the human orchestrator, task ownership is dynamic and decentralized. The a
 
 Delegation is recursive. Any delegate may create its own child tasks and delegate them to capable agents, and each child delegate may do the same. There is no fixed architectural limit on the number of children a delegate may have or on the depth of the delegation graph. The delegation graph may expand as the objective requires. Operational resource controls may protect system stability, but they must not silently impose a fixed architectural fan-out or depth ceiling.
 
-Every child assignment must be explicitly represented, independently validated, and attenuated from its parent. A delegate can pass on only the objective portions, capabilities, repository/resource scopes, budgets, and validity windows it actually holds. Delegation creates no new authority. A task may explicitly be marked non-delegable, but that restriction must be represented in its grant rather than assumed for every task. Revocation of a parent or ancestor grant invalidates all descendant authority derived from it.
+Every child assignment must be explicitly represented, independently validated, and attenuated from its parent. Delegation is default-deny and requires the explicit `delegate` capability in the current grant. The owner-to-AIX root grant must include `delegate`; each child receives it only if its parent explicitly includes it in the child's grant. A child without `delegate` cannot subdelegate. A delegate can pass on only the objective portions, capabilities, repository/resource scopes, budgets, and validity windows it actually holds. Delegation creates no new authority. There is no fixed architectural depth or fan-out limit, but each link must independently authorize delegation and aggregate resource budgets must remain enforceable without multiplication. Revocation of a parent or ancestor grant invalidates all descendant authority derived from it.
 
 A delegate must:
 1. inspect the objective, constraints, and acceptance criteria;
@@ -148,10 +148,10 @@ Tests must cover:
 - out-of-order, duplicated, and replayed task events;
 - parent completion waiting for all required dependencies, but not unrelated parallel tasks.
 
-This model is the canonical reference for orchestration semantics. Other documents and code should link to it rather than duplicate or redefine these concepts.
+This model is the canonical reference for task, temporal, and parallel orchestration semantics. Delegation authorization, source precedence, and conflict resolution are governed by reconciliation-policy.md. Other documents and code should link to these canonical references rather than duplicate or redefine them.
 
 
-## 6. Tool and repository capabilities
+## 8. Tool and repository capabilities
 
 AIX must allow authorized agents to use GitHub and other permissible integrations to complete assigned work. Tool operations are individually permissioned and resource-scoped, not inferred from connectivity or a broad agent role. GitHub capabilities may include repository/branch reads, branch creation, commits, pull-request creation and updates, issue operations, comments, review requests, and other supported collaboration actions. Pull-request merging is a separate high-impact capability, `repository.pull_request.merge`, and must pass the complete policy in merge-policy.md. Creating or updating a PR does not imply permission to approve or merge it.
 
