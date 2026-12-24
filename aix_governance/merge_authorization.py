@@ -127,8 +127,8 @@ def authorize_merge(
         expected_task_ids.append(child.task_id)
         parent = child
 
-    if executor_grant.grant_id != parent.grant_id:
-        return _deny("executor grant does not match the end of the delegation chain")
+    if executor_grant != parent:
+        return _deny("executor grant does not exactly match the verified delegation-chain grant")
     if executor_grant.revoked:
         return _deny("executor grant is revoked")
     if not (_utc(executor_grant.not_before) <= current < _utc(executor_grant.expires_at)):
