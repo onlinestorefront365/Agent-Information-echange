@@ -4,13 +4,13 @@ This file is the durable decision record for the AIX and Quik unification. It re
 
 ## Decision protocol
 
-- **Accepted** means explicitly approved by the project owner or established by an existing AIX invariant.
+- **Accepted** means explicitly approved by the project owner or established by an existing AIX invariant. Accepted decisions remain subject to the reconciliation and change-control process in reconciliation-policy.md.
 - **Proposed** means a working direction that must not be treated as binding until reviewed.
 - **Rejected** means considered and ruled out, with the reason recorded.
 - **Superseded** means replaced by a later decision. Preserve the historical entry.
 - Never silently change an accepted decision. Add a new entry that names the decision being changed.
 - Every material decision must include its rationale, affected components, evidence, and follow-up work.
-- Record unresolved conflicts as unresolved. Do not resolve them by assumption or by whichever implementation is easiest.
+- Record unresolved conflicts as unresolved. Do not resolve them by assumption or by whichever implementation is easiest. Apply reconciliation-policy.md to identify authority, contain affected work, and update all dependent artifacts.
 
 ## Project objective
 
@@ -96,9 +96,9 @@ Status: **Proposed; subject to source inspection and conformance tests.**
 - Consequence: Do not add workflow files. Use locally or manually run documented test commands unless this instruction is changed.
 
 ### D-005: Human approval remains the bootstrap authority
-- Status: Accepted.
+- Status: Accepted; clarified by D-010.
 - Rationale: AIX governance is not yet fully enforced by runtime infrastructure.
-- Consequence: Agents may inspect and propose within scope, but repository writes, scope changes, merges, and other consequential actions require explicit authorization.
+- Consequence: Until the relevant AIX enforcement is implemented and independently verified, the owner's explicit root assignment and scoped authorization govern consequential work. This is bootstrap governance, not runtime-enforced Zero Trust. The root grant may authorize bounded downstream operations without a separate approval for each operation. Scope expansion, policy changes, protected-boundary changes, and actions excluded from the root grant still require owner authorization.
 
 ### D-006: AIX may merge its own eligible pull requests under policy control
 - Status: Accepted.
