@@ -112,6 +112,23 @@ The delegating agent is responsible for constructing a complete child-task envel
 
 The delegate does not inherit the delegator's general permissions. It receives only a new, explicit, attenuated grant for the child task.
 
+
+### 4.4 Human-led orchestration and recursive delegation
+
+The human is the top-level orchestrator and ultimate source of delegated authority. AIX governs the agent network under human direction; it does not sit above the human or create a permanent agent boss hierarchy.
+
+Under the human orchestrator, task ownership is dynamic. Any agent that accepts responsibility for a task may decompose it and delegate its own subtasks. Child delegates may recursively delegate in turn. There is no fixed architectural maximum for the number of child delegates or the depth of the delegation graph. Operational safeguards may protect finite resources, but must not impose an arbitrary fixed fan-out or depth ceiling.
+
+Every child grant must be explicit, verifiable, attenuated, task-scoped, time-bounded, and revocable. A delegate may pass on only the objective, capabilities, resource scopes, budget, and validity window it actually holds. A task may be explicitly marked non-delegable. Delegation creates accountability for assigned work, not permanent rank or additional authority. Revocation of an ancestor grant contains all descendant authority derived from it.
+
+### 4.5 Delegated tool and repository operations
+
+Agents should be able to use GitHub and other permissible connected tools to complete assigned work when their grants authorize the exact operation and resource. GitHub operations may include repository and branch inspection, scoped branch and commit creation, opening and updating pull requests, issue operations, comments, and review requests.
+
+These operations require distinct capabilities scoped to the provider, repository or resource, operation, and relevant branch. Opening or updating a pull request does not imply permission to approve or merge it. Pull-request merging is a separate high-impact capability, `repository.pull_request.merge`, governed by merge-policy.md and independently evaluated for each exact PR and head SHA. Tool connectivity or possession of credentials is never authority.
+
+The same action-level permission model applies to other integrations. Existing project prohibitions remain in force, including no GitHub Actions and no deployment, package publication, secret or credential changes, destructive or administrative operations, or potentially billable actions without the required explicit owner authorization.
+
 ## 5. Authorization envelope
 
 Every protected request should carry or reference a verifiable authorization envelope. At minimum, it binds:
