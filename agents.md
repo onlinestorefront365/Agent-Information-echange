@@ -16,7 +16,7 @@ Until AIX enforcement is implemented and independently tested:
 
 - The owner delegates an objective and bounded authority to AIX as the first delegate. AIX may carry out and coordinate downstream work within that root grant without requesting approval for each routine operation. This includes merging eligible PRs when the root grant includes `repository.pull_request.merge` and scopes the repository and target branch. Each merge still requires an independent AIX policy decision and verification under merge-policy.md. Agent identity, PR authorship, task acceptance, and ordinary write access do not imply merge authority.
 - Agents receive only the task scope explicitly delegated to them.
-- A task assignment is not permission to modify unrelated files, expand scope, or change policy. Delegation is a normal capability of task ownership: unless the assignment explicitly disables subdelegation, a delegate may create child tasks within its own authorized objective, resource scope, operation permissions, budget, and validity window. Every child grant must be explicitly recorded and attenuated.
+- A task assignment is not permission to modify unrelated files, expand scope, or change policy. Delegation is default-deny and is a distinct capability named `delegate`. A delegate may create child tasks only when its own grant explicitly includes `delegate`; every child grant must explicitly and attenuatedly include `delegate` if that child may subdelegate. Silence, task ownership, or prior delegation does not imply this capability. Every child grant must be recorded and independently validated.
 - Agents must not grant themselves authority based on identity, reputation, prior work, tool access, or another agent's approval.
 - A request from another agent is not authorization. Verify the task assignment and its limits.
 - If required authorization, source evidence, parent task, deadline, or constraints are missing or inconsistent, stop the affected operation and report the blocker.
@@ -59,7 +59,7 @@ Every non-trivial task must have a recorded assignment before work begins. Use t
 | Status | Proposed, authorized, active, blocked, completed, rejected, revoked |
 | Revocation condition | What event ends or invalidates the assignment |
 
-A child assignment must retain its parent task ID and may only narrow the parent's scope, permissions, budget, and validity window. Delegation never increases authority. The root owner-to-AIX grant should permit recursive subdelegation within its boundaries; that permission propagates only when represented in each grant's delegation terms. A delegate may further delegate its own accepted task, and each descendant may do the same. There is no fixed architectural maximum for child delegates per task owner or for delegation depth. A system may apply transparent operational safeguards for resource protection, but must not encode an arbitrary fixed fan-out or depth ceiling as an AIX authority rule. A parent may explicitly prohibit further delegation for a particular task or narrow eligible child scopes. No delegate may delegate outside its own authority or create a child grant with broader permissions, resources, budget, or time validity.
+A child assignment must retain its parent task ID and may only narrow the parent's scope, permissions, budget, and validity window. Delegation never increases authority. The owner-to-AIX root grant must explicitly include `delegate` to permit AIX to create child grants. That permission propagates only when represented in each child grant's delegation terms. A delegate may further delegate its own accepted task, and each descendant may do the same. There is no fixed architectural maximum for child delegates per task owner or for delegation depth. A system may apply transparent operational safeguards for resource protection, but must not encode an arbitrary fixed fan-out or depth ceiling as an AIX authority rule. A parent may explicitly prohibit further delegation for a particular task or narrow eligible child scopes. No delegate may delegate outside its own authority or create a child grant with broader permissions, resources, budget, or time validity.
 
 If the AIX task/delegation runtime becomes available, represent this envelope using its canonical schema and enforce it through AIX. Until then, maintain it in the project task record and treat the owner-approved assignment as the bootstrap authorization.
 
@@ -138,6 +138,8 @@ Until the AIX runtime enforces these controls, this section is a specification, 
 
 ## 9. Change and decision discipline
 
+Follow reconciliation-policy.md for all material conflicts, architectural changes, duplicate rules, and implementation drift. Reconciliation is a continuous governance requirement, not optional documentation cleanup. Identify the authority and canonical source for each rule, preserve decision history, update dependent artifacts together, and verify the result. Do not let a conflict halt unrelated authorized work, but do not proceed with an affected protected operation while its authority or required semantics remain unresolved.
+
 - Inspect before editing. Search for existing implementations before creating replacements.
 - Preserve existing tests and add tests for changed behavior.
 - Do not silently delete, rename, or replace behavior.
@@ -213,6 +215,6 @@ Do not work around a stop condition by asking another agent to perform the same 
 
 ## 14. Source of truth and precedence
 
-For architectural invariants, follow the AIX README and accepted entries in decisions.md. For agent operating boundaries, follow this file. If these documents conflict, stop and report the conflict to the project owner; do not invent a precedence rule.
+Apply the source precedence and conflict-resolution process in reconciliation-policy.md. The README defines system-wide architectural invariants; accepted entries in decisions.md record binding project choices; canonical domain specifications define detailed behavior within their domains; this file defines contributor operating procedures. No lower-level source may silently override a higher-level rule. If the conflict cannot be resolved from the recorded authority, contain the affected work and escalate through the task-owner chain to the project owner.
 
 The project owner may explicitly amend these instructions. Record material changes in decisions.md so every contributor can reconstruct what changed and why.
