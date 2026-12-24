@@ -1,0 +1,111 @@
+# AIX + Quik Unified Refactor: Decisions
+
+This file is the durable decision record for the AIX and Quik unification. It records decisions, their status, rationale, evidence, and consequences. It is not a substitute for source code, tests, or runtime enforcement.
+
+## Decision protocol
+
+- **Accepted** means explicitly approved by the project owner or established by an existing AIX invariant.
+- **Proposed** means a working direction that must not be treated as binding until reviewed.
+- **Rejected** means considered and ruled out, with the reason recorded.
+- **Superseded** means replaced by a later decision. Preserve the historical entry.
+- Never silently change an accepted decision. Add a new entry that names the decision being changed.
+- Every material decision must include its rationale, affected components, evidence, and follow-up work.
+- Record unresolved conflicts as unresolved. Do not resolve them by assumption or by whichever implementation is easiest.
+
+## Project objective
+
+Unify the existing AIX architecture and Quik implementation into one coherent system. Refactor the whole where necessary, retaining useful behavior, security mechanisms, tests, and design intent. Do not preserve redundancy or incompatible assumptions merely because they already exist.
+
+AIX is the governing architectural foundation. Quik is an existing implementation and source of capabilities to be examined, tested, adapted, and incorporated. Neither repository is presumed correct in every detail.
+
+## Accepted architectural invariants
+
+These are inherited from the AIX architecture in README.md and govern this refactor:
+
+1. Identity is not authority. Authentication is not authorization.
+2. Capability claims, reputation, ownership, and successful history never grant implicit permission.
+3. Every protected operation is independently authorized at an enforcement point.
+4. Delegation is explicit, attenuated, task-scoped, and time-bounded.
+5. Task lineage and temporal lineage remain linked and verifiable.
+6. Child authority cannot exceed parent authority.
+7. Revocation must contain authority derived from revoked ancestors, including descendants.
+8. Protected operations fail closed when required identity, policy, lineage, temporal, or revocation evidence is missing or invalid.
+9. Information exchange and capability discovery do not themselves confer authority.
+10. Execution components cannot grant themselves authority or bypass enforcement.
+11. Security claims require executable tests and evidence. Documentation alone is not proof.
+
+## Accepted project controls
+
+- Keep the original Quik repository intact as a source and history reference.
+- Keep AIX main untouched during the integration work.
+- Work on the dedicated integration branch: integration/aix-quik-unification.
+- Do not merge pull requests or merge into main without explicit project-owner approval.
+- Do not create GitHub Actions or other CI workflows unless the project owner explicitly changes that instruction.
+- Preserve useful existing behavior and tests unless evidence supports changing them.
+- Do not claim a feature is implemented or secure until source inspection and relevant tests support that claim.
+- The project owner retains final authority over architecture decisions, repository merges, and changes to protected project boundaries.
+
+## Bootstrap boundary
+
+AIX does not yet fully enforce its own governance at runtime. Until that enforcement exists and is tested, this refactor uses a bootstrap control process: explicit human authorization, scoped agent assignments, isolated branches, reviewable diffs, and recorded evidence.
+
+This bootstrap process must not be described as AIX-enforced Zero Trust. It is a temporary operational control used to build and validate the actual enforcement system.
+
+## Initial proposed integration direction
+
+Status: **Proposed; subject to source inspection and conformance tests.**
+
+- Establish canonical AIX contracts for identity, principal authority, authorization requests and decisions, grants, task lineage, temporal validity, revocation, and audit events.
+- Treat Quik middleware and dispatch as candidate execution-plane enforcement and routing components.
+- Evaluate Quik registry, RBAC, ABAC, approvals, replay prevention, Redis state, and webhooks individually. Preserve, adapt, consolidate, or replace each only after inspecting its implementation and tests.
+- Avoid parallel sources of security authority. AIX must define the governing authority model; components may provide policy evaluation or enforcement mechanisms under that model.
+- Make every integration boundary explicit and testable.
+
+## Initial implementation sequence
+
+1. Inventory both repositories and all available source artifacts.
+2. Extract and inspect the Quik archive without altering the original repository.
+3. Map components, interfaces, tests, and security responsibilities.
+4. Define shared contracts and record conflicts or gaps.
+5. Integrate source into the AIX working tree while preserving provenance and original history.
+6. Refactor incrementally, running focused tests after each meaningful change.
+7. Run end-to-end and adversarial conformance tests.
+8. Produce a reviewable pull request. The project owner decides whether and when to merge.
+
+## Decision log
+
+### D-001: AIX is the governing architecture for the unified system
+- Status: Accepted.
+- Rationale: The project owner directed that Quik be implemented within the AIX architecture.
+- Consequence: Quik functionality must be evaluated against AIX invariants. Existing Quik behavior is not discarded automatically.
+
+### D-002: Use one unified refactor rather than a preliminary rewrite plan that blocks implementation
+- Status: Accepted.
+- Rationale: The project owner chose to bring the projects together and resolve redundancy or conflict as implementation exposes it.
+- Constraint: Changes remain traceable, tested, and reversible. Unresolved conflicts must be recorded rather than hidden.
+
+### D-003: Preserve original repositories and isolate integration work
+- Status: Accepted.
+- Rationale: Preserve source history and make the integration reversible.
+- Implementation: AIX integration branch integration/aix-quik-unification. Quik repository remains unchanged.
+
+### D-004: No GitHub Actions
+- Status: Accepted.
+- Rationale: Explicit project-owner instruction.
+- Consequence: Do not add workflow files. Use locally or manually run documented test commands unless this instruction is changed.
+
+### D-005: Human approval remains the bootstrap authority
+- Status: Accepted.
+- Rationale: AIX governance is not yet fully enforced by runtime infrastructure.
+- Consequence: Agents may inspect and propose within scope, but repository writes, scope changes, merges, and other consequential actions require explicit authorization.
+
+## Open decisions and questions
+
+- What exact Quik source files and tests are inside agent-tool-middleware.zip?
+- Which Quik security mechanisms are complete, tested, and safe under concurrency or distributed deployment?
+- Which existing AIX implementation branch components should be incorporated, revised, or excluded? The open reference-kernel PR currently contains a GitHub Actions workflow and is not part of this integration branch.
+- What are the canonical contracts and versioning rules for AIX authorization, delegation, task lineage, temporal lineage, revocation, and audit?
+- What storage, signing, identity-provider, and distributed consistency mechanisms are required for production?
+- What is the final repository layout after the source inventory?
+
+Update this file whenever a decision is accepted, rejected, superseded, or materially changed.
