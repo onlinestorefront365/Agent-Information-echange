@@ -119,7 +119,7 @@ The human is the top-level orchestrator and ultimate source of delegated authori
 
 Under the human orchestrator, task ownership is dynamic. Any agent that accepts responsibility for a task may decompose it and delegate its own subtasks. Child delegates may recursively delegate in turn. There is no fixed architectural maximum for the number of child delegates or the depth of the delegation graph. Operational safeguards may protect finite resources, but must not impose an arbitrary fixed fan-out or depth ceiling.
 
-Every child grant must be explicit, verifiable, attenuated, task-scoped, time-bounded, and revocable. A delegate may pass on only the objective, capabilities, resource scopes, budget, and validity window it actually holds. A task may be explicitly marked non-delegable. Delegation creates accountability for assigned work, not permanent rank or additional authority. Revocation of an ancestor grant contains all descendant authority derived from it.
+Every child grant must be explicit, verifiable, attenuated, task-scoped, time-bounded, and revocable. A delegate may pass on only the objective, capabilities, resource scopes, budget, and validity window it actually holds. Delegation is default-deny: the owner-to-AIX root grant must explicitly include `delegate`, and each child receives that capability only when its parent explicitly includes it in the attenuated child grant. A task whose grant lacks `delegate` is non-delegable. Delegation creates accountability for assigned work, not permanent rank or additional authority. Revocation of an ancestor grant contains all descendant authority derived from it.
 
 ### 4.5 Delegated tool and repository operations
 
