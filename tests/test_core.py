@@ -12,7 +12,7 @@ class AIXCoreTests(unittest.TestCase):
             authority_id="root-authority", agent_id="planner", principal_id="user-1",
             task_id="task-root", actions={"delegate", "read", "write"},
             resources={"dataset:alpha", "dataset:beta"},
-            not_before=self.now - timedelta(seconds=1),
+            not_before=self.now,
             expires_at=self.now + timedelta(minutes=10), now=self.now,
         )
 
