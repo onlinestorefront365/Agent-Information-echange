@@ -26,6 +26,14 @@ Child agents receive attenuated child grants. Their authority ends at their assi
 
 No component may collapse these roles into an unreviewed self-approval path.
 
+## Authorized repository collaboration operations
+
+AIX should support a practical set of GitHub collaboration operations for agents whose task grants permit them. These include reading repositories, branches, issues, and pull requests; creating scoped branches and commits; opening pull requests; updating an authorized PR; adding comments; requesting review; and performing other explicitly granted issue or review operations.
+
+Each operation is a distinct capability. A grant must bind the provider, repository, resource or PR where applicable, operation, and branch scope where relevant. Examples include `repository.branch.create`, `repository.commit.create`, `repository.pull_request.create`, `repository.pull_request.update`, `repository.pull_request.comment`, and `repository.pull_request.merge`. These names are capability identifiers for the architecture and must be reconciled with the eventual canonical authorization schema. Do not treat this illustrative list as evidence that the runtime already implements them.
+
+Opening or updating a PR does not authorize approval or merge. Merge remains separately gated by this document. The same action-level permission model applies to other permissible connected tools and providers. Tool connectivity, credentials, or a broad write role do not grant authority. Deployment, package publication, secrets/credentials, repository administration, destructive actions, and billable operations remain subject to explicit owner authorization and existing project controls.
+
 ## Required merge request envelope
 
 Every merge authorization request must bind at least:
