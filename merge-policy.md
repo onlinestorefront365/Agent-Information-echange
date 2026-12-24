@@ -14,6 +14,10 @@ A merge is permitted only when the policy decision point authorizes the exact op
 
 ## Authority separation
 
+The owner authorizes the root objective and its bounded capabilities once, at the owner-to-AIX delegation boundary. AIX is the first delegate and orchestrator. It does not need a new human approval for every downstream operation that is already within that root grant. AIX must still make a fresh policy decision for each protected operation.
+
+Child agents receive attenuated child grants. Their authority ends at their assigned task boundary. They cannot use AIX's root grant directly, expand it, or perform a merge unless the child grant explicitly delegates the merge capability and exact scope. AIX may retain the merge capability at the orchestration layer and merge the completed work itself.
+
 - **Authoring agent:** proposes changes and opens or updates a PR within its delegated scope.
 - **Independent verifier:** reviews the diff, architecture impact, security implications, and evidence. The author cannot be the sole verifier.
 - **Policy decision point (PDP):** evaluates the current task grant, delegation lineage, temporal validity, repository and branch scope, verification evidence, reviews, and revocation state.
@@ -46,8 +50,8 @@ A change to the PR head, base, review state, verifier decision, test evidence, p
 
 All conditions must be true. Otherwise deny.
 
-1. The caller has a current, valid, task-scoped grant for `repository.pull_request.merge`.
-2. The repository and target base branch are explicitly allowlisted by policy.
+1. The caller has a current, valid, task-scoped grant for `repository.pull_request.merge`, traceable through the child task to the originating owner-to-AIX root grant. The root grant must include this capability.
+2. The repository and target base branch are explicitly within the repository and branch scope of the originating owner-to-AIX root grant and permitted by policy.
 3. The PR is open, ready for review, and not a draft.
 4. The PR head SHA exactly matches the SHA inspected by the independent verifier and covered by the test evidence.
 5. The PR author is not the sole verifier. At least one separate authorized verifier has recorded an affirmative decision.
@@ -61,17 +65,19 @@ All conditions must be true. Otherwise deny.
 
 The policy is default-deny. A successful API call or possession of a GitHub token is not proof that AIX policy authorized the merge.
 
-## Initial rollout boundary
+## Delegation boundary and rollout scope
 
-The initial autonomous merge allowlist contains only:
+For the current AIX + Quik integration, the authorized working scope is:
 
 - Repository: `onlinestorefront365/Agent-Information-echange`
 - Target branch: `integration/aix-quik-unification`
 
-The following remain prohibited without explicit project-owner authorization:
+This follows the existing project instruction to leave AIX `main` untouched. The root owner-to-AIX task grant is the source of operational authority. AIX may merge qualifying PRs within that grant without asking the owner to approve each PR separately. A future root task may include additional repositories or branches if the owner explicitly delegates them.
 
-- merging into `main`;
-- adding another repository or base branch to the allowlist;
+The following remain prohibited unless explicitly included in a new owner authorization or changed project boundary:
+
+- merging into `main` while the current instruction to leave it untouched remains active;
+- acting on another repository or base branch outside the root grant;
 - changing or bypassing branch protection;
 - approving one's own PR as a substitute for independent verification;
 - merging an existing PR retroactively under this policy;
@@ -124,7 +130,7 @@ Runtime implementation is complete only when:
 - the independent-verifier requirement is enforced;
 - head-SHA changes invalidate prior authorization;
 - expiry, replay, revocation, policy outage, and audit failure tests pass;
-- the initial branch allowlist is enforced;
+- the originating root-grant repository and branch scope is enforced, including the current integration-branch-only boundary;
 - integration tests prove that a GitHub merge cannot be reached through an alternate path;
 - a successful test merge into the integration branch is independently verified.
 
