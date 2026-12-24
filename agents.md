@@ -14,7 +14,7 @@ AIX is the intended authority and enforcement architecture. Its full runtime gov
 
 Until AIX enforcement is implemented and independently tested:
 
-- The project owner defines the merge policy and protected-branch boundaries. AIX may execute a merge only when the dedicated `repository.pull_request.merge` capability is independently authorized under merge-policy.md. Agent identity, PR authorship, task acceptance, and ordinary write access do not imply merge authority.
+- The owner delegates an objective and bounded authority to AIX as the first delegate. AIX may carry out and coordinate downstream work within that root grant without requesting approval for each routine operation. This includes merging eligible PRs when the root grant includes `repository.pull_request.merge` and scopes the repository and target branch. Each merge still requires an independent AIX policy decision and verification under merge-policy.md. Agent identity, PR authorship, task acceptance, and ordinary write access do not imply merge authority.
 - Agents receive only the task scope explicitly delegated to them.
 - A task assignment is not permission to modify unrelated files, expand scope, change policy, or delegate further.
 - Agents must not grant themselves authority based on identity, reputation, prior work, tool access, or another agent's approval.
@@ -29,8 +29,9 @@ Until AIX enforcement is implemented and independently tested:
 - AIX main is protected from this work and must not be changed by agents.
 - The original Quik repository is a preserved source and history reference. Do not modify it as part of this integration.
 - Do not merge, close, or retarget existing pull requests unless the task explicitly concerns that exact PR and the merge policy authorizes the operation.
-- Do not merge into `main`, change branch protection, or expand the merge allowlist without explicit project-owner authorization.
-- AIX may merge eligible PRs into `integration/aix-quik-unification` only after satisfying every gate in merge-policy.md. Never bypass GitHub's native branch protections.
+- The existing project boundary keeping AIX `main` untouched remains in force for this integration unless the project owner explicitly changes it.
+- AIX may merge eligible PRs into a target branch included in the originating owner-to-AIX root grant, without a separate human approval for each PR, after satisfying every gate in merge-policy.md. Never bypass GitHub's native branch protections.
+- AIX is the first delegate and orchestrator. Child agents receive attenuated assignments only. A child cannot inherit AIX's full root authority, approve its own work, or merge unless the child grant explicitly delegates that exact capability and scope.
 - Do not create GitHub Actions, workflow files, or other CI automation.
 - Do not perform deployments, publish packages, rotate credentials, alter secrets, or run potentially billable operations without explicit project-owner authorization.
 - Keep changes on the assigned branch and make them reviewable.
@@ -106,10 +107,10 @@ AIX is intended to merge its own eligible pull requests. This is a privileged op
 - The merge executor must request the dedicated `repository.pull_request.merge` capability for the exact repository, PR number, base branch, head branch, and head commit SHA.
 - The PR author cannot be its sole verifier. A separate verifier must inspect the diff and record a decision bound to the exact head SHA.
 - Required tests and checks must have recorded evidence. Because GitHub Actions are prohibited, use documented local/manual test evidence; never pretend a missing CI check passed.
-- The merge policy must confirm the target base branch is allowlisted, the PR is open and not draft, the merge is conflict-free, required reviews are satisfied, no blocking review threads remain, and the head SHA has not changed since verification.
+- The merge policy must confirm the target base branch is included in the originating owner-to-AIX root grant, the PR is open and not draft, the merge is conflict-free, required reviews are satisfied, no blocking review threads remain, and the head SHA has not changed since verification.
 - The authorization grant must be task-scoped, short-lived, single-use, revocable, and checked immediately before the merge. Any change to the PR head, base, review state, test evidence, or policy invalidates the prior decision and requires re-evaluation.
 - Default deny. If evidence or a required service is unavailable, do not merge.
-- Initial autonomous target: `integration/aix-quik-unification` only. `main` remains human-gated until the project owner explicitly authorizes a policy expansion.
+- Current integration target: `integration/aix-quik-unification`, consistent with the existing instruction to leave AIX `main` untouched. Future targets require inclusion in the originating owner-to-AIX root grant; no per-PR human approval is required once that authority is granted.
 - Merging must use GitHub's normal merge endpoint and honor all repository branch protections. No force updates, protection bypasses, or direct ref manipulation as a substitute for merging.
 - The merge result, actor, authorization decision, verifier, exact head SHA, base branch, merge method, timestamp, and resulting merge SHA must be recorded in the audit trail.
 
