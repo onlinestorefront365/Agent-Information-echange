@@ -39,11 +39,12 @@ These are inherited from the AIX architecture in README.md and govern this refac
 - Keep the original Quik repository intact as a source and history reference.
 - Keep AIX main untouched during the integration work.
 - Work on the dedicated integration branch: integration/aix-quik-unification.
-- Do not merge pull requests or merge into main without explicit project-owner approval.
+- AIX may merge eligible pull requests only through the explicit merge-authorization policy in merge-policy.md. This does not permit bypassing GitHub branch protections or merging into a target branch not allowlisted by policy.
+- The project owner retains authority to define or change merge policy, protected-branch rules, and exceptional approvals.
 - Do not create GitHub Actions or other CI workflows unless the project owner explicitly changes that instruction.
 - Preserve useful existing behavior and tests unless evidence supports changing them.
 - Do not claim a feature is implemented or secure until source inspection and relevant tests support that claim.
-- The project owner retains final authority over architecture decisions, repository merges, and changes to protected project boundaries.
+- The project owner retains final authority over architecture decisions, merge-policy changes, protected-branch rules, and changes to protected project boundaries. Routine eligible merges may be executed by AIX when the merge policy independently authorizes them.
 
 ## Bootstrap boundary
 
@@ -70,7 +71,7 @@ Status: **Proposed; subject to source inspection and conformance tests.**
 5. Integrate source into the AIX working tree while preserving provenance and original history.
 6. Refactor incrementally, running focused tests after each meaningful change.
 7. Run end-to-end and adversarial conformance tests.
-8. Produce a reviewable pull request. The project owner decides whether and when to merge.
+8. Produce a reviewable pull request. AIX evaluates merge eligibility through merge-policy.md and may merge only after independent verification and policy authorization.
 
 ## Decision log
 
@@ -109,3 +110,12 @@ Status: **Proposed; subject to source inspection and conformance tests.**
 - What is the final repository layout after the source inventory?
 
 Update this file whenever a decision is accepted, rejected, superseded, or materially changed.
+
+
+### D-006: AIX may merge its own eligible pull requests under policy control
+- Status: Accepted.
+- Rationale: The project owner explicitly directed that AIX be made capable of merging its own pull requests.
+- Authority model: Merging is a separately protected capability (`repository.pull_request.merge`), not an automatic consequence of agent identity, task acceptance, repository write access, or PR authorship.
+- Required controls: independent verification distinct from the authoring agent; exact head-SHA binding; base-branch allowlisting; required review and test evidence; no unresolved blocking review threads or merge conflicts; current task/delegation authority; unexpired grant; revocation check; default deny.
+- Boundary: AIX must never bypass GitHub branch protection or required human review. Initial autonomous merge target is limited to `integration/aix-quik-unification`. Merging into `main`, changing repository protection, or expanding the allowlist requires explicit project-owner authorization.
+- Implementation status: Policy specification only at this stage. The AIX runtime merge executor and enforcement are not yet implemented or tested.
