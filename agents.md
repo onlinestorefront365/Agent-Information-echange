@@ -14,7 +14,7 @@ AIX is the intended authority and enforcement architecture. Its full runtime gov
 
 Until AIX enforcement is implemented and independently tested:
 
-- The project owner is the final authority for scope, architecture decisions, repository writes outside an assigned task, and all merges.
+- The project owner defines the merge policy and protected-branch boundaries. AIX may execute a merge only when the dedicated `repository.pull_request.merge` capability is independently authorized under merge-policy.md. Agent identity, PR authorship, task acceptance, and ordinary write access do not imply merge authority.
 - Agents receive only the task scope explicitly delegated to them.
 - A task assignment is not permission to modify unrelated files, expand scope, change policy, or delegate further.
 - Agents must not grant themselves authority based on identity, reputation, prior work, tool access, or another agent's approval.
@@ -28,8 +28,9 @@ Until AIX enforcement is implemented and independently tested:
 - Active integration branch: integration/aix-quik-unification.
 - AIX main is protected from this work and must not be changed by agents.
 - The original Quik repository is a preserved source and history reference. Do not modify it as part of this integration.
-- Do not merge, close, or retarget existing pull requests.
-- Do not merge any branch or pull request into main.
+- Do not merge, close, or retarget existing pull requests unless the task explicitly concerns that exact PR and the merge policy authorizes the operation.
+- Do not merge into `main`, change branch protection, or expand the merge allowlist without explicit project-owner authorization.
+- AIX may merge eligible PRs into `integration/aix-quik-unification` only after satisfying every gate in merge-policy.md. Never bypass GitHub's native branch protections.
 - Do not create GitHub Actions, workflow files, or other CI automation.
 - Do not perform deployments, publish packages, rotate credentials, alter secrets, or run potentially billable operations without explicit project-owner authorization.
 - Keep changes on the assigned branch and make them reviewable.
@@ -98,7 +99,23 @@ For each meaningful milestone, report:
 
 A completion message must describe the deliverable and evidence, not merely say "done."
 
-## 7. Change and decision discipline
+## 7. AIX pull-request merge authority
+
+AIX is intended to merge its own eligible pull requests. This is a privileged operation, not a convenience action.
+
+- The merge executor must request the dedicated `repository.pull_request.merge` capability for the exact repository, PR number, base branch, head branch, and head commit SHA.
+- The PR author cannot be its sole verifier. A separate verifier must inspect the diff and record a decision bound to the exact head SHA.
+- Required tests and checks must have recorded evidence. Because GitHub Actions are prohibited, use documented local/manual test evidence; never pretend a missing CI check passed.
+- The merge policy must confirm the target base branch is allowlisted, the PR is open and not draft, the merge is conflict-free, required reviews are satisfied, no blocking review threads remain, and the head SHA has not changed since verification.
+- The authorization grant must be task-scoped, short-lived, single-use, revocable, and checked immediately before the merge. Any change to the PR head, base, review state, test evidence, or policy invalidates the prior decision and requires re-evaluation.
+- Default deny. If evidence or a required service is unavailable, do not merge.
+- Initial autonomous target: `integration/aix-quik-unification` only. `main` remains human-gated until the project owner explicitly authorizes a policy expansion.
+- Merging must use GitHub's normal merge endpoint and honor all repository branch protections. No force updates, protection bypasses, or direct ref manipulation as a substitute for merging.
+- The merge result, actor, authorization decision, verifier, exact head SHA, base branch, merge method, timestamp, and resulting merge SHA must be recorded in the audit trail.
+
+Until the AIX runtime enforces these controls, this section is a specification, not an operational guarantee. Do not claim autonomous self-merging is live merely because a connected GitHub account can merge a PR.
+
+## 8. Change and decision discipline
 
 - Inspect before editing. Search for existing implementations before creating replacements.
 - Preserve existing tests and add tests for changed behavior.
@@ -110,7 +127,7 @@ A completion message must describe the deliverable and evidence, not merely say 
 - Avoid broad formatting or unrelated cleanup during functional changes.
 - Keep secrets, tokens, credentials, and private user data out of commits, logs, reports, and test fixtures.
 
-## 8. AIX security requirements for implementation work
+## 9. AIX security requirements for implementation work
 
 All changes must preserve or strengthen these invariants:
 
@@ -129,7 +146,7 @@ All changes must preserve or strengthen these invariants:
 
 Security mechanisms inherited from Quik, including replay prevention, RBAC, ABAC, approvals, and Redis-backed state, must be inspected and tested before they are retained, adapted, consolidated, or replaced. A feature name or passing happy-path test is not proof of its security guarantee.
 
-## 9. Testing expectations
+## 10. Testing expectations
 
 For each changed component, identify the relevant tests and add adversarial cases where applicable. Consider:
 
@@ -147,7 +164,7 @@ For each changed component, identify the relevant tests and add adversarial case
 
 Run only tests appropriate to the environment and authorized scope. If tests cannot be run, say why and mark verification as incomplete.
 
-## 10. First integration work packages
+## 11. First integration work packages
 
 These are proposed work packages, not blanket permission for every agent to execute them. Each requires a specific assignment with scope and acceptance criteria.
 
@@ -158,13 +175,14 @@ These are proposed work packages, not blanket permission for every agent to exec
 - **Integration:** import and adapt components on the integration branch while preserving provenance.
 - **Verification:** run unit, integration, and adversarial conformance tests; report untested areas honestly.
 
-## 11. Stop conditions
+## 12. Stop conditions
 
 Stop the affected work and report immediately if:
 
 - the task scope or authority is ambiguous;
 - a change would touch main, the original Quik repository, secrets, deployment, or an unassigned path;
 - a proposed implementation weakens an AIX invariant;
+- a merge request lacks independent verification, exact-SHA binding, current authorization, or any required evidence;
 - a security conflict cannot be resolved from available evidence;
 - required tests or evidence are unavailable;
 - a task appears to require more authority than its parent assignment;
@@ -172,7 +190,7 @@ Stop the affected work and report immediately if:
 
 Do not work around a stop condition by asking another agent to perform the same prohibited action.
 
-## 12. Source of truth and precedence
+## 13. Source of truth and precedence
 
 For architectural invariants, follow the AIX README and accepted entries in decisions.md. For agent operating boundaries, follow this file. If these documents conflict, stop and report the conflict to the project owner; do not invent a precedence rule.
 
