@@ -56,9 +56,15 @@ Parallelism is an execution strategy, not a source of authority. Two agents work
 
 The parallel model answers: **Which authorized tasks can safely run at the same time, and what coordination is needed to combine their results?**
 
-## 2. Delegate responsibilities
+## 2. Human orchestration and recursive task ownership
 
-There is no permanently privileged central worker that owns every task. The agent accepting responsibility for a task becomes its delegate and coordinates that task's decomposition.
+The human is the top-level orchestrator and ultimate source of delegated authority. AIX governs the network under the human's direction by enforcing identity, authorization, delegation lineage, temporal validity, revocation, and audit. AIX is not a superior principal above the human, and it must not create a permanent agent boss at the top of an agent hierarchy.
+
+Under the human orchestrator, task ownership is dynamic and decentralized. The agent accepting responsibility for a task becomes accountable for that task and coordinates its decomposition. That responsibility is specific to the accepted task, not a permanent rank or general authority over other agents.
+
+Delegation is recursive. Any delegate may create its own child tasks and delegate them to capable agents, and each child delegate may do the same. There is no fixed architectural limit on the number of children a delegate may have or on the depth of the delegation graph. The delegation graph may expand as the objective requires. Operational resource controls may protect system stability, but they must not silently impose a fixed architectural fan-out or depth ceiling.
+
+Every child assignment must be explicitly represented, independently validated, and attenuated from its parent. A delegate can pass on only the objective portions, capabilities, repository/resource scopes, budgets, and validity windows it actually holds. Delegation creates no new authority. A task may explicitly be marked non-delegable, but that restriction must be represented in its grant rather than assumed for every task. Revocation of a parent or ancestor grant invalidates all descendant authority derived from it.
 
 A delegate must:
 1. inspect the objective, constraints, and acceptance criteria;
@@ -70,7 +76,7 @@ A delegate must:
 7. reconcile results and resolve or escalate conflicts;
 8. report completion to its parent delegate.
 
-AIX supplies the governing identity, authorization, delegation, lineage, revocation, and audit controls. Delegates coordinate execution but cannot grant authority beyond the parent grant.
+AIX supplies the governing identity, authorization, delegation, lineage, revocation, and audit controls under the human orchestrator. Delegates coordinate execution and may recursively delegate within their grants, but cannot grant authority beyond the parent grant. No agent becomes a permanent superior merely by coordinating or delegating a task.
 
 ## 3. Conflict prevention and reconciliation
 
@@ -143,3 +149,12 @@ Tests must cover:
 - parent completion waiting for all required dependencies, but not unrelated parallel tasks.
 
 This model is the canonical reference for orchestration semantics. Other documents and code should link to it rather than duplicate or redefine these concepts.
+
+
+## 6. Tool and repository capabilities
+
+AIX must allow authorized agents to use GitHub and other permissible integrations to complete assigned work. Tool operations are individually permissioned and resource-scoped, not inferred from connectivity or a broad agent role. GitHub capabilities may include repository/branch reads, branch creation, commits, pull-request creation and updates, issue operations, comments, review requests, and other supported collaboration actions. Pull-request merging is a separate high-impact capability, `repository.pull_request.merge`, and must pass the complete policy in merge-policy.md. Creating or updating a PR does not imply permission to approve or merge it.
+
+The same action-level model applies to other connected providers. Provider, resource, operation, and relevant target scope must be explicit in the grant. A child receives only the subset it needs and may subdelegate only that subset. Existing prohibitions remain: no GitHub Actions; no deployment, package publication, secrets/credential changes, repository administration, destructive or potentially billable actions without the required explicit owner authorization.
+
+The human remains the top-level orchestrator. AIX enforces the authority boundary; it does not replace human direction or convert tool access into permission.
