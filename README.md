@@ -129,6 +129,12 @@ These operations require distinct capabilities scoped to the provider, repositor
 
 The same action-level permission model applies to other integrations. Existing project prohibitions remain in force, including no GitHub Actions and no deployment, package publication, secret or credential changes, destructive or administrative operations, or potentially billable actions without the required explicit owner authorization.
 
+## 4.6 Reconciliation and architectural change control
+
+Reconciliation is a governing requirement of AIX. Every material rule must have a clear source of authority, status, scope, and canonical location. Conflicting decisions, duplicated specifications, and implementation drift must be identified, contained, formally resolved, and verified rather than silently interpreted by agents. The process and source precedence are defined in [reconciliation-policy.md](reconciliation-policy.md), with binding project decisions recorded in [decisions.md](decisions.md).
+
+Delegation is an explicit capability, not an assumed property of task ownership. It is default-deny and must be present in the root grant and explicitly passed through each child grant. Recursive delegation has no fixed architectural depth or fan-out limit, but each delegation link must be authorized and aggregate budgets must be enforced. Executing agents cannot authorize or enforce their own protected operations.
+
 ## 5. Authorization envelope
 
 Every protected request should carry or reference a verifiable authorization envelope. At minimum, it binds:
