@@ -126,6 +126,14 @@ Status: **Proposed; subject to source inspection and conformance tests.**
 - Canonical specification: orchestration-model.md. Agents must consult it before designing delegation, scheduling, concurrent execution, or task integration.
 - Required tests: concurrent independent tasks; dependency blocking; expiry and stale evidence; revocation during parallel work; overlapping writes; stale integration bases; child authority/expiry attenuation; duplicate or out-of-order events; and parent completion waiting only on required dependencies.
 
+### D-009: Human-led orchestration with recursively delegable task ownership and scoped tool capabilities
+- Status: Accepted.
+- Rationale: The project owner clarified that the human is the top-level orchestrator, while agents under that direction must be able to own tasks and recursively delegate their own subtasks. The network must not become a permanent agent boss hierarchy.
+- Delegation model: Any delegate may create child tasks within its own accepted objective and grant. Child delegates may recursively delegate in turn. There is no fixed architectural maximum for child count or delegation depth. Operational safeguards may protect finite resources, but must not impose an arbitrary architectural fan-out or depth ceiling. Each child grant is explicit, attenuated, task-scoped, time-bounded, and revocable; non-delegable tasks must say so explicitly.
+- Accountability: Task ownership is local to the accepted task. Coordination does not create permanent rank, and delegation never increases authority. The human remains the top-level orchestrator; AIX enforces the authority model under human direction.
+- Tool capability model: Agents may use GitHub and other permissible integrations for actions such as repository/branch inspection, scoped branch and commit creation, opening/updating PRs, issue operations, comments, and review requests when their grants authorize the exact provider, resource, and operation. PR merge is a separate high-impact capability governed by merge-policy.md. Tool access alone never implies permission. Existing prohibitions on GitHub Actions, deployments, publishing, secrets, destructive, administrative, and billable operations remain unless explicitly changed by the owner.
+- Implementation consequence: Update task/grant schemas, delegation runtime, policy evaluation, and conformance tests to support recursive delegation and action-level tool capabilities without fixed child-count or depth limits. Runtime implementation remains outstanding.
+
 ## Open decisions and questions
 
 - What exact Quik source files and tests are inside agent-tool-middleware.zip?
