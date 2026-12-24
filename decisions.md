@@ -100,6 +100,32 @@ Status: **Proposed; subject to source inspection and conformance tests.**
 - Rationale: AIX governance is not yet fully enforced by runtime infrastructure.
 - Consequence: Agents may inspect and propose within scope, but repository writes, scope changes, merges, and other consequential actions require explicit authorization.
 
+### D-006: AIX may merge its own eligible pull requests under policy control
+- Status: Accepted.
+- Rationale: The project owner explicitly directed that AIX be made capable of merging its own pull requests.
+- Authority model: Merging is a separately protected capability (`repository.pull_request.merge`), not an automatic consequence of agent identity, task acceptance, repository write access, or PR authorship.
+- Required controls: independent verification distinct from the authoring agent; exact head-SHA binding; base-branch allowlisting; required review and test evidence; no unresolved blocking review threads or merge conflicts; current task/delegation authority; unexpired grant; revocation check; default deny.
+- Boundary: AIX must never bypass GitHub branch protection or required human review. Initial autonomous merge target is limited to `integration/aix-quik-unification`. Merging into `main`, changing repository protection, or expanding the allowlist requires explicit project-owner authorization.
+- Implementation status: Policy specification only at this stage. The AIX runtime merge executor and enforcement are not yet implemented or tested.
+
+### D-007: The root delegation authorizes bounded downstream execution, including merges
+- Status: Accepted.
+- Rationale: The project owner clarified that AIX is the first delegate and orchestrator. Once the owner delegates an objective to AIX, qualifying downstream operations within that umbrella authority should proceed without a separate human approval for each operation.
+- Authority flow: Owner -> AIX root task -> attenuated child tasks. AIX retains the orchestration authority granted by the owner. Child agents receive only the subset explicitly delegated to them; their authority ends at their own task boundary and does not expand to the root task.
+- Merge consequence: If the root task grant includes `repository.pull_request.merge` and explicitly scopes the repository and target branch, AIX may merge qualifying PRs without asking the owner again for each PR. AIX must still independently verify each exact PR and head SHA, check task and temporal lineage, revocation, review and test evidence, and enforce branch protections.
+- Boundary: The existing instruction to keep AIX `main` untouched during this integration remains in force. AIX cannot infer permission to modify `main` from a general objective. The root grant must explicitly include any repository and target branch; child grants may only attenuate it.
+- Implementation status: Delegation semantics and merge policy are documented; runtime enforcement remains to be implemented and tested.
+
+### D-008: Task dependency, temporal lineage, and parallel execution are separate linked models
+- Status: Accepted.
+- Rationale: The project owner explicitly reiterated that AIX must distinguish its temporal framework from its parallel-execution framework to prevent conflicts during delegation and integration.
+- Model: The task/dependency graph describes decomposition, responsibility, prerequisites, and completion dependencies. The temporal model describes validity windows, deadlines, event ordering, overlap, expiry, and revocation timing. The parallel-execution model determines which independently authorized tasks may safely run concurrently and how shared resources and outputs are reconciled.
+- Delegation: The delegate accepting a task maps dependencies, determines what can run in parallel, establishes feasible temporal windows, and issues bounded subtasks. There is no permanently privileged central worker. AIX governs identity, authority, lineage, revocation, and audit; it does not turn scheduling into permission.
+- Conflict prevention: Before dispatch, delegates identify overlapping file/resource scopes, incompatible interfaces, dependencies, stale evidence, and temporal collisions. Shared writes require explicit coordination. Conflicts must be recorded and reconciled, never silently overwritten.
+- Implementation consequence: Do not collapse these models into one task tree or generic workflow status. Represent them separately and link them through stable task IDs and causal event references.
+- Canonical specification: orchestration-model.md. Agents must consult it before designing delegation, scheduling, concurrent execution, or task integration.
+- Required tests: concurrent independent tasks; dependency blocking; expiry and stale evidence; revocation during parallel work; overlapping writes; stale integration bases; child authority/expiry attenuation; duplicate or out-of-order events; and parent completion waiting only on required dependencies.
+
 ## Open decisions and questions
 
 - What exact Quik source files and tests are inside agent-tool-middleware.zip?
@@ -110,21 +136,3 @@ Status: **Proposed; subject to source inspection and conformance tests.**
 - What is the final repository layout after the source inventory?
 
 Update this file whenever a decision is accepted, rejected, superseded, or materially changed.
-
-
-### D-006: AIX may merge its own eligible pull requests under policy control
-- Status: Accepted.
-- Rationale: The project owner explicitly directed that AIX be made capable of merging its own pull requests.
-- Authority model: Merging is a separately protected capability (`repository.pull_request.merge`), not an automatic consequence of agent identity, task acceptance, repository write access, or PR authorship.
-- Required controls: independent verification distinct from the authoring agent; exact head-SHA binding; base-branch allowlisting; required review and test evidence; no unresolved blocking review threads or merge conflicts; current task/delegation authority; unexpired grant; revocation check; default deny.
-- Boundary: AIX must never bypass GitHub branch protection or required human review. Initial autonomous merge target is limited to `integration/aix-quik-unification`. Merging into `main`, changing repository protection, or expanding the allowlist requires explicit project-owner authorization.
-- Implementation status: Policy specification only at this stage. The AIX runtime merge executor and enforcement are not yet implemented or tested.
-
-
-### D-007: The root delegation authorizes bounded downstream execution, including merges
-- Status: Accepted.
-- Rationale: The project owner clarified that AIX is the first delegate and orchestrator. Once the owner delegates an objective to AIX, qualifying downstream operations within that umbrella authority should proceed without a separate human approval for each operation.
-- Authority flow: Owner -> AIX root task -> attenuated child tasks. AIX retains the orchestration authority granted by the owner. Child agents receive only the subset explicitly delegated to them; their authority ends at their own task boundary and does not expand to the root task.
-- Merge consequence: If the root task grant includes `repository.pull_request.merge` and explicitly scopes the repository and target branch, AIX may merge qualifying PRs without asking the owner again for each PR. AIX must still independently verify each exact PR and head SHA, check task and temporal lineage, revocation, review and test evidence, and enforce branch protections.
-- Boundary: The existing instruction to keep AIX `main` untouched during this integration remains in force. AIX cannot infer permission to modify `main` from a general objective. The root grant must explicitly include any repository and target branch; child grants may only attenuate it.
-- Implementation status: Delegation semantics and merge policy are documented; runtime enforcement remains to be implemented and tested.
