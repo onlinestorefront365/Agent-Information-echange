@@ -1,0 +1,131 @@
+# AIX Pull Request Merge Policy
+
+Status: **Accepted policy specification; runtime enforcement not yet implemented.**
+
+## Purpose
+
+AIX must be capable of merging its own eligible pull requests. Merge authority is a distinct, high-impact capability. It is never implied by agent identity, reputation, repository write access, task acceptance, authorship, or prior successful merges.
+
+The governing capability is:
+
+`repository.pull_request.merge`
+
+A merge is permitted only when the policy decision point authorizes the exact operation and the enforcement point executes that exact authorized operation.
+
+## Authority separation
+
+- **Authoring agent:** proposes changes and opens or updates a PR within its delegated scope.
+- **Independent verifier:** reviews the diff, architecture impact, security implications, and evidence. The author cannot be the sole verifier.
+- **Policy decision point (PDP):** evaluates the current task grant, delegation lineage, temporal validity, repository and branch scope, verification evidence, reviews, and revocation state.
+- **Policy enforcement point (PEP):** performs the merge through GitHub's normal pull-request merge operation using the exact PR and head SHA authorized by the PDP.
+- **Audit service:** records the decision and outcome with provenance.
+
+No component may collapse these roles into an unreviewed self-approval path.
+
+## Required merge request envelope
+
+Every merge authorization request must bind at least:
+
+- request ID and single-use nonce;
+- authenticated AIX principal and acting agent;
+- originating principal, parent task, child task, and delegation grant;
+- repository identity;
+- pull request number;
+- exact source branch and target base branch;
+- exact head commit SHA;
+- requested merge method;
+- independent verifier identity and decision;
+- test/check evidence references and their subject commit SHA;
+- review state and unresolved-thread state;
+- policy version;
+- issued-at, not-before, expiry, and revocation reference.
+
+A change to the PR head, base, review state, verifier decision, test evidence, policy version, or relevant authorization invalidates the authorization. Re-evaluate from the beginning.
+
+## Mandatory allow conditions
+
+All conditions must be true. Otherwise deny.
+
+1. The caller has a current, valid, task-scoped grant for `repository.pull_request.merge`.
+2. The repository and target base branch are explicitly allowlisted by policy.
+3. The PR is open, ready for review, and not a draft.
+4. The PR head SHA exactly matches the SHA inspected by the independent verifier and covered by the test evidence.
+5. The PR author is not the sole verifier. At least one separate authorized verifier has recorded an affirmative decision.
+6. Required tests and checks have recorded results tied to the exact head SHA. Missing checks are not treated as passing.
+7. No merge conflicts exist.
+8. Required reviews are satisfied and no blocking review threads remain unresolved.
+9. The requested merge method is permitted by repository policy.
+10. The grant is not expired, revoked, replayed, or derived from a revoked ancestor.
+11. The PDP and revocation service are available and return valid results.
+12. GitHub's native branch protections and required reviews remain in force.
+
+The policy is default-deny. A successful API call or possession of a GitHub token is not proof that AIX policy authorized the merge.
+
+## Initial rollout boundary
+
+The initial autonomous merge allowlist contains only:
+
+- Repository: `onlinestorefront365/Agent-Information-echange`
+- Target branch: `integration/aix-quik-unification`
+
+The following remain prohibited without explicit project-owner authorization:
+
+- merging into `main`;
+- adding another repository or base branch to the allowlist;
+- changing or bypassing branch protection;
+- approving one's own PR as a substitute for independent verification;
+- merging an existing PR retroactively under this policy;
+- using direct branch-ref updates or force pushes as a substitute for a PR merge.
+
+This initial boundary allows AIX to prove its merge lifecycle on the integration branch before the owner considers expanding it.
+
+## Execution protocol
+
+1. Receive a merge proposal for a specific PR and head SHA.
+2. Validate task lineage, delegation scope, caller identity, and temporal authority.
+3. Obtain independent verification and evidence bound to that SHA.
+4. Ask the PDP for a fresh decision on the exact merge envelope.
+5. The PEP re-fetches the PR and confirms the head SHA and all relevant conditions have not changed.
+6. Consume the single-use authorization and perform the normal GitHub PR merge.
+7. Verify GitHub reports `merged = true` and capture the resulting merge SHA.
+8. Write an audit event containing the request ID, principal, task/delegation lineage, verifier, PR, base, head SHA, merge method, policy version, decision, timestamp, result, and merge SHA.
+9. Return the outcome and evidence to the parent task.
+
+If the merge call times out or its result is ambiguous, do not blindly retry. Re-fetch the PR and determine whether it already merged before taking another action.
+
+## Failure behavior
+
+Deny and report the reason when:
+
+- any required field or evidence is absent;
+- the PR changes after review;
+- the verifier is the author or lacks authority;
+- tests are missing, stale, or tied to another commit;
+- reviews or branch protections are unsatisfied;
+- the task or grant is expired or revoked;
+- the PDP, identity service, audit service, or revocation service is unavailable;
+- GitHub's returned state conflicts with the authorization assumptions.
+
+No fallback path may bypass the policy decision or enforcement point.
+
+## Audit and accountability
+
+Record both successful and denied merge attempts. Audit records must be tamper-evident and preserve task lineage, temporal lineage, evidence references, and the exact commit identities involved. Never log credentials or access tokens.
+
+## Implementation status and acceptance criteria
+
+This document defines the required behavior. It does **not** mean the AIX runtime can currently self-merge.
+
+Runtime implementation is complete only when:
+
+- the merge capability is represented in the canonical AIX authorization model;
+- the PDP can authorize or deny the exact merge envelope;
+- the PEP cannot merge without a fresh, single-use authorization;
+- the independent-verifier requirement is enforced;
+- head-SHA changes invalidate prior authorization;
+- expiry, replay, revocation, policy outage, and audit failure tests pass;
+- the initial branch allowlist is enforced;
+- integration tests prove that a GitHub merge cannot be reached through an alternate path;
+- a successful test merge into the integration branch is independently verified.
+
+GitHub Actions are not part of this implementation. Test commands and evidence must be run and recorded through an approved non-Actions process.
