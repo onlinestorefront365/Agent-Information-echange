@@ -81,6 +81,9 @@ class CoreTests(unittest.TestCase):
         request = self.request(self.root, action="read")
         self.assertEqual(self.aix.execute(request, authenticated_agent_id="planner"), "read")
         self.assertEqual(called, ["read"])
+        with self.assertRaises(TypeError):
+            self.aix.execute(request, authenticated_agent_id="planner",
+                             operation=lambda: called.append("delete"))
 
     def test_execution_parameters_are_bound(self):
         self.aix.register_executor(action="read", resource="records:alpha", handler=lambda p: p)
@@ -160,6 +163,22 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(Denied):
             self.aix.authorize(self.request(child, nonce="budget-3"),
                                authenticated_agent_id="budget-child")
+
+
+    def test_host_defined_operation_cost_is_charged(self):
+        limited = self.aix.issue_root_grant(
+            authenticated_authority_id="human-root", agent_id="metered",
+            principal_id="human", task_id="metered-task",
+            actions={"read"}, resources={"records:alpha"}, budget_limit=2,
+            not_before=self.clock(), expires_at=self.clock() + timedelta(minutes=5),
+        )
+        self.aix.register_executor(
+            action="read", resource="records:alpha", budget_cost=3,
+            handler=lambda p: "should not execute",
+        )
+        req = self.request(limited, nonce="metered-cost")
+        with self.assertRaises(Denied):
+            self.aix.execute(req, authenticated_agent_id="metered")
 
     def test_parent_revocation_contains_all_descendants(self):
         child = self.child(self.root, "worker", "child-task")
