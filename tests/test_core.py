@@ -150,7 +150,7 @@ class CoreTests(unittest.TestCase):
     def test_descendant_spending_uses_one_shared_ancestor_budget(self):
         # Build a separate one-operation root so descendants cannot multiply its budget.
         small = self.aix.issue_root_grant(
-            authenticated_authority_id="human-root", agent_id="budget-parent",
+            authenticated_authority_id="human-root", authority_credential=b"owner-proof", agent_id="budget-parent",
             principal_id="human", task_id="budget-root",
             actions={"read", "delegate"}, resources={"records:alpha"},
             budget_limit=2, not_before=self.clock(),
@@ -173,7 +173,7 @@ class CoreTests(unittest.TestCase):
 
     def test_host_defined_operation_cost_is_charged(self):
         limited = self.aix.issue_root_grant(
-            authenticated_authority_id="human-root", agent_id="metered",
+            authenticated_authority_id="human-root", authority_credential=b"owner-proof", agent_id="metered",
             principal_id="human", task_id="metered-task",
             actions={"read"}, resources={"records:alpha"}, budget_limit=2,
             not_before=self.clock(), expires_at=self.clock() + timedelta(minutes=5),
