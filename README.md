@@ -314,3 +314,14 @@ It is not:
 - a system where delegation transfers the delegator's unrestricted authority.
 
 **The architectural test is simple:** if a malicious agent ignores every instruction, lies about every claim, and attempts every available path, the infrastructure must still prevent it from acting beyond explicitly granted, currently valid authority.
+
+
+## 15. Reference enforcement kernel status
+
+The `aix/` package and `tests/test_core.py` provide an executable reference kernel for a subset of these invariants. The implementation includes recursive attenuated delegation without a fixed depth/fan-out ceiling, trusted-clock validity checks, durable SQLite grant/revocation/nonce/budget state, host-registered execution handlers bound to action/resource/parameter digests, authenticated root-authority allowlisting, descendant revocation, and HMAC-authenticated audit events.
+
+Budget accounting is shared across the complete ancestor chain: each successful protected operation charges the configured host-side operation cost against every grant in that chain. It does not multiply the parent budget across children. This reference version uses integer budget units; production adapters must map provider cost and resource consumption into those units and reconcile actual charges.
+
+The reference kernel is not a production-ready distributed security service. Its deployment requirements and remaining limitations are documented in [IMPLEMENTATION.md](IMPLEMENTATION.md). In particular, authenticated identities must be injected by trusted middleware, database writes and execution need a distributed transactional enforcement boundary, and audit checkpoints must be anchored outside the database.
+
+GitHub Actions and workflow automation are prohibited by decision D-004. Tests are run manually; do not add workflow files or claim test success without recorded execution evidence.
