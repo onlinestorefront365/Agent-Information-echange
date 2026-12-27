@@ -469,11 +469,10 @@ class AIX:
                 frontier = [grant_id]
                 while frontier:
                     parent_id = frontier.pop()
-                    rows = self.db.execute(
-                        "SELECT grant_id FROM grants WHERE json_extract(payload,'$.parent_grant_id')=?",
-                        (parent_id,),
-                    ).fetchall()
-                    for (child_id,) in rows:
+                    rows = self.db.execute("SELECT grant_id,payload FROM grants").fetchall()
+                    for child_id, raw_payload in rows:
+                        if json.loads(raw_payload).get("parent_grant_id") != parent_id:
+                            continue
                         if child_id not in descendants:
                             descendants.add(child_id)
                             frontier.append(child_id)
