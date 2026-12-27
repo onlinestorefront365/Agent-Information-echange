@@ -23,7 +23,7 @@ class CoreTests(unittest.TestCase):
         self.audit_key = b"a" * 32
         self.aix = self.new_aix()
         self.root = self.aix.issue_root_grant(
-            authenticated_authority_id="human-root",
+            authenticated_authority_id="human-root", authority_credential=b"owner-proof",
             agent_id="planner", principal_id="human", task_id="root-task",
             actions={"read", "delete", "delegate"},
             resources={"records:alpha"}, budget_limit=20,
@@ -37,7 +37,11 @@ class CoreTests(unittest.TestCase):
     def new_aix(self):
         return AIX(
             HMACSigner(self.signer_key), database=self.db, audit_key=self.audit_key,
-            trusted_authorities={"human-root"}, clock=self.clock,
+            trusted_authorities={"human-root"},
+            authority_verifier=lambda authority, credential: (
+                authority == "human-root" and credential == b"owner-proof"
+            ),
+            clock=self.clock,
         )
 
     def child(self, parent, agent, task, actions=None, budget=20):
@@ -95,13 +99,14 @@ class CoreTests(unittest.TestCase):
     def test_untrusted_name_cannot_issue_or_revoke(self):
         with self.assertRaises(Denied):
             self.aix.issue_root_grant(
-                authenticated_authority_id="random-agent", agent_id="x",
+                authenticated_authority_id="random-agent", authority_credential=b"forged", agent_id="x",
                 principal_id="human", task_id="x", actions={"read"},
                 resources={"records:alpha"}, budget_limit=1,
                 not_before=self.clock(), expires_at=self.clock() + timedelta(minutes=1),
             )
         with self.assertRaises(Denied):
-            self.aix.revoke(self.root.grant_id, authenticated_authority_id="random-agent")
+            self.aix.revoke(self.root.grant_id, authenticated_authority_id="random-agent",
+                            authority_credential=b"forged")
 
     def test_expired_grant_denied_using_trusted_clock(self):
         self.clock.value += timedelta(hours=2)
@@ -111,7 +116,8 @@ class CoreTests(unittest.TestCase):
     def test_revocation_and_nonce_survive_restart(self):
         request = self.request(self.root)
         self.aix.authorize(request, authenticated_agent_id="planner")
-        self.aix.revoke(self.root.grant_id, authenticated_authority_id="human-root")
+        self.aix.revoke(self.root.grant_id, authenticated_authority_id="human-root",
+                        authority_credential=b"owner-proof")
         self.aix.close()
         self.aix = self.new_aix()
         with self.assertRaises(Denied):
@@ -183,7 +189,8 @@ class CoreTests(unittest.TestCase):
     def test_parent_revocation_contains_all_descendants(self):
         child = self.child(self.root, "worker", "child-task")
         grandchild = self.child(child, "worker-2", "grandchild-task")
-        revoked = self.aix.revoke(self.root.grant_id, authenticated_authority_id="human-root")
+        revoked = self.aix.revoke(self.root.grant_id, authenticated_authority_id="human-root",
+                        authority_credential=b"owner-proof")
         self.assertEqual(revoked, {self.root.grant_id, child.grant_id, grandchild.grant_id})
         with self.assertRaises(Denied):
             self.aix.authorize(self.request(grandchild), authenticated_agent_id="worker-2")
