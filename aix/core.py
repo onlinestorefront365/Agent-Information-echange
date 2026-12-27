@@ -143,7 +143,7 @@ class AIX:
         self._clock = clock
         self.max_request_age_seconds = max_request_age_seconds
         self._lock = threading.RLock()
-        self._executors: dict[tuple[str, str], Callable[[Mapping[str, object]], object]] = {}
+        self._executors: dict[tuple[str, str], tuple[Callable[[Mapping[str, object]], object], int]] = {}
         self.db = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA foreign_keys=ON")
@@ -172,16 +172,16 @@ class AIX:
 
     def register_executor(
         self, *, action: str, resource: str,
-        handler: Callable[[Mapping[str, object]], object],
+        handler: Callable[[Mapping[str, object]], object], budget_cost: int = 1,
     ) -> None:
         """Register a host-owned operation. Agents cannot submit executable callables."""
-        if not action or not resource or not callable(handler):
+        if not action or not resource or not callable(handler) or not isinstance(budget_cost, int) or budget_cost <= 0:
             raise ValueError("action, resource, and a callable host handler are required")
         with self._lock:
             key = (action, resource)
             if key in self._executors:
                 raise ValueError("executor already registered for this action/resource")
-            self._executors[key] = handler
+            self._executors[key] = (handler, budget_cost)
 
     def _audit(self, event_type: str, details: dict) -> None:
         row = self.db.execute(
@@ -356,6 +356,11 @@ class AIX:
     def authorize(
         self, request: AuthorizationRequest, *, authenticated_agent_id: str,
     ) -> Grant:
+        return self._authorize(request, authenticated_agent_id=authenticated_agent_id, budget_cost=1)
+
+    def _authorize(
+        self, request: AuthorizationRequest, *, authenticated_agent_id: str, budget_cost: int,
+    ) -> Grant:
         now = self._clock()
         with self._lock:
             self.db.execute("BEGIN IMMEDIATE")
@@ -385,11 +390,11 @@ class AIX:
                     row = self.db.execute(
                         "SELECT consumed FROM budgets WHERE grant_id=?", (ancestor.grant_id,)
                     ).fetchone()
-                    if row is None or row[0] >= ancestor.budget_limit:
+                    if row is None or row[0] + budget_cost > ancestor.budget_limit:
                         raise Denied("shared ancestor budget exhausted")
                     self.db.execute(
-                        "UPDATE budgets SET consumed=consumed+1 WHERE grant_id=?",
-                        (ancestor.grant_id,),
+                        "UPDATE budgets SET consumed=consumed+? WHERE grant_id=?",
+                        (budget_cost, ancestor.grant_id),
                     )
                 self._audit("authorization_allowed", {
                     "request_id": request.request_id, "grant_id": grant.grant_id,
@@ -419,12 +424,14 @@ class AIX:
                 self._record_failure("execution_binding_denied", Denied("parameter digest mismatch"),
                                      {"request_id": request.request_id})
                 raise Denied("execution parameters differ from the authorized request")
-            handler = self._executors.get((request.action, request.resource))
-            if handler is None:
+            registered = self._executors.get((request.action, request.resource))
+            if registered is None:
                 self._record_failure("execution_target_denied", Denied("no registered executor"),
                                      {"request_id": request.request_id})
                 raise Denied("no host-registered executor for this action and resource")
-            self.authorize(request, authenticated_agent_id=authenticated_agent_id)
+            handler, budget_cost = registered
+            self._authorize(request, authenticated_agent_id=authenticated_agent_id,
+                            budget_cost=budget_cost)
             try:
                 result = handler(parameters)
                 self._record_success("execution_succeeded", {"request_id": request.request_id})
