@@ -1,3 +1,4 @@
+import json
 import os
 import sqlite3
 import tempfile
@@ -141,8 +142,8 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             self.aix.execute(self.request(self.root, nonce="failure"),
                              authenticated_agent_id="planner")
-        types = [row[0] for row in self.aix.db.execute(
-            "SELECT json_extract(event,'$.type') FROM audit ORDER BY sequence"
+        types = [json.loads(row[0])["type"] for row in self.aix.db.execute(
+            "SELECT event FROM audit ORDER BY sequence"
         )]
         self.assertIn("authorization_denied", types)
         self.assertIn("execution_failed", types)
