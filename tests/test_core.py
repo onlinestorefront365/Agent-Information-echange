@@ -106,7 +106,17 @@ class CoreTests(unittest.TestCase):
                 not_before=self.clock(), expires_at=self.clock() + timedelta(minutes=1),
             )
         with self.assertRaises(Denied):
+            self.aix.issue_root_grant(
+                authenticated_authority_id="human-root", authority_credential=b"forged",
+                agent_id="forger", principal_id="human", task_id="forged-task",
+                actions={"read"}, resources={"records:alpha"}, budget_limit=1,
+                not_before=self.clock(), expires_at=self.clock() + timedelta(minutes=1),
+            )
+        with self.assertRaises(Denied):
             self.aix.revoke(self.root.grant_id, authenticated_authority_id="random-agent",
+                            authority_credential=b"forged")
+        with self.assertRaises(Denied):
+            self.aix.revoke(self.root.grant_id, authenticated_authority_id="human-root",
                             authority_credential=b"forged")
 
     def test_expired_grant_denied_using_trusted_clock(self):
