@@ -4,7 +4,7 @@ This branch contains the first executable AIX enforcement kernel aligned with th
 
 ## Implemented controls
 
-- Root-grant issuance and revocation require an authority identity on an explicit trusted-authority allowlist. The identity must be injected by trusted authentication middleware; never accept it from an agent message.
+- Root-grant issuance and revocation require an authority identity on an explicit trusted-authority allowlist plus a credential accepted by a configured cryptographic authority-verifier callback. The identity and credential must be injected by trusted authentication middleware; never accept either from an agent message.
 - Grants are HMAC-SHA256 signed. The signing key and the separate audit key must be supplied from protected secret storage, never source control.
 - Child grants may recursively delegate only when `delegate` is explicitly present in the parent's actions and is explicitly included in the child's actions. There is no fixed depth or fan-out cap.
 - Every child grant narrows or preserves its parent's actions, resources, budget ceiling, principal, task lineage, and temporal window.
@@ -27,6 +27,7 @@ aix = AIX(
     database="/var/lib/aix/state.sqlite3",
     audit_key=load_secret("AIX_AUDIT_KEY"),
     trusted_authorities={"human-root"},
+    authority_verifier=verify_owner_credential,
 )
 
 aix.register_executor(
@@ -38,6 +39,7 @@ aix.register_executor(
 now = datetime.now(timezone.utc)
 grant = aix.issue_root_grant(
     authenticated_authority_id=trusted_identity_from_middleware(),
+    authority_credential=owner_credential_from_middleware(),
     agent_id="planner-1",
     principal_id="human-1",
     task_id="task-001",
@@ -68,7 +70,7 @@ result = aix.execute(
 )
 ```
 
-The functions `load_secret`, `read_records`, and the identity middleware above are deployment-owned examples, not functions supplied by this package.
+The functions `load_secret`, `verify_owner_credential`, `owner_credential_from_middleware`, `trusted_identity_from_middleware`, `trusted_agent_identity_from_middleware`, and `read_records` above are deployment-owned examples, not functions supplied by this package.
 
 ## Security boundary and remaining production work
 
