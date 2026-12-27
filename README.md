@@ -318,7 +318,7 @@ It is not:
 
 ## 15. Reference enforcement kernel status
 
-The `aix/` package and `tests/test_core.py` provide an executable reference kernel for a subset of these invariants. The implementation includes recursive attenuated delegation without a fixed depth/fan-out ceiling, trusted-clock validity checks, durable SQLite grant/revocation/nonce/budget state, host-registered execution handlers bound to action/resource/parameter digests, authenticated root-authority allowlisting, descendant revocation, and HMAC-authenticated audit events.
+The `aix/` package and `tests/test_core.py` provide an executable reference kernel for a subset of these invariants. The implementation includes recursive attenuated delegation without a fixed depth/fan-out ceiling, trusted-clock validity checks, durable SQLite grant/revocation/nonce/budget state, host-registered execution handlers bound to action/resource/parameter digests, cryptographically verified root-authority credentials, descendant revocation, and HMAC-authenticated audit events.
 
 Budget accounting is shared across the complete ancestor chain: each successful protected operation charges the configured host-side operation cost against every grant in that chain. It does not multiply the parent budget across children. This reference version uses integer budget units; production adapters must map provider cost and resource consumption into those units and reconcile actual charges.
 
