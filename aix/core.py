@@ -126,6 +126,7 @@ class AIX:
     def __init__(
         self, signer: HMACSigner, *, database: str,
         audit_key: bytes, trusted_authorities: set[str],
+        authority_verifier: Callable[[str, bytes], bool],
         policy_version: str = "aix-policy-v1",
         clock: Callable[[], datetime] = utc_now,
         max_request_age_seconds: int = 60,
@@ -134,11 +135,12 @@ class AIX:
             raise ValueError("audit key must contain at least 32 bytes")
         if not database or database == ":memory:":
             raise ValueError("a durable SQLite database path is required")
-        if not trusted_authorities:
-            raise ValueError("at least one trusted authority identity is required")
+        if not trusted_authorities or not callable(authority_verifier):
+            raise ValueError("trusted authorities and a cryptographic authority verifier are required")
         self.signer = signer
         self._audit_key = audit_key
         self._authorities = frozenset(trusted_authorities)
+        self._authority_verifier = authority_verifier
         self.policy_version = policy_version
         self._clock = clock
         self.max_request_age_seconds = max_request_age_seconds
@@ -222,13 +224,14 @@ class AIX:
         self.db.execute("INSERT INTO budgets(grant_id,consumed) VALUES(?,0)", (grant.grant_id,))
 
     def issue_root_grant(
-        self, *, authenticated_authority_id: str, agent_id: str,
+        self, *, authenticated_authority_id: str, authority_credential: bytes, agent_id: str,
         principal_id: str, task_id: str, actions: set[str], resources: set[str],
         budget_limit: int, not_before: datetime, expires_at: datetime,
     ) -> Grant:
         now = self._clock()
         with self._lock:
-            if authenticated_authority_id not in self._authorities:
+            if (authenticated_authority_id not in self._authorities
+                or not self._authority_verifier(authenticated_authority_id, authority_credential)):
                 self._audit("root_grant_denied", {"authority": authenticated_authority_id})
                 raise Denied("caller is not an authenticated root authority")
             if not all((agent_id, principal_id, task_id)) or not actions or not resources:
@@ -450,9 +453,11 @@ class AIX:
                 self.db.execute("ROLLBACK")
                 raise
 
-    def revoke(self, grant_id: str, *, authenticated_authority_id: str) -> set[str]:
+    def revoke(self, grant_id: str, *, authenticated_authority_id: str,
+               authority_credential: bytes) -> set[str]:
         with self._lock:
-            if authenticated_authority_id not in self._authorities:
+            if (authenticated_authority_id not in self._authorities
+                or not self._authority_verifier(authenticated_authority_id, authority_credential)):
                 self._record_failure("revocation_denied", Denied("unauthorized authority"),
                                      {"authority": authenticated_authority_id, "grant_id": grant_id})
                 raise Denied("caller is not an authenticated revocation authority")
