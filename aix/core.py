@@ -361,10 +361,43 @@ class AIX:
             except sqlite3.Error:
                 pass
 
+    def now(self) -> datetime:
+        """Return the kernel's trusted time so enforcement layers share one clock."""
+        return self._clock()
+
     def authorize(
         self, request: AuthorizationRequest, *, authenticated_agent_id: str,
+        budget_cost: int = 1,
     ) -> Grant:
-        return self._authorize(request, authenticated_agent_id=authenticated_agent_id, budget_cost=1)
+        """Authorize one request. ``budget_cost`` is chosen by the host, never the agent."""
+        if not isinstance(budget_cost, int) or isinstance(budget_cost, bool) or budget_cost <= 0:
+            raise ValueError("budget_cost must be a positive integer")
+        return self._authorize(request, authenticated_agent_id=authenticated_agent_id,
+                               budget_cost=budget_cost)
+
+    def grant_lineage(self, grant_id: str) -> tuple[Grant, ...]:
+        """Return the fully validated ancestry of a grant, leaf first, root last.
+
+        Raises Denied if any grant in the chain is unknown, revoked, expired,
+        mis-signed, cyclic, or violates attenuation.
+        """
+        with self._lock:
+            _, chain = self._valid(grant_id, self._clock())
+            return tuple(chain)
+
+    def record_enforcement_event(self, event_type: str, details: Mapping[str, object]) -> None:
+        """Append an execution-plane event to the audit chain.
+
+        Restricted to ``enforcement_*`` event types that carry a request id, so
+        execution-plane code cannot write kernel-owned event types. Raises if the
+        event cannot be committed; callers must treat that as a failed control.
+        """
+        if not isinstance(event_type, str) or not event_type.startswith("enforcement_"):
+            raise ValueError("enforcement events must use an 'enforcement_' event type")
+        request_id = details.get("request_id")
+        if not isinstance(request_id, str) or not request_id:
+            raise ValueError("enforcement events must carry a request_id")
+        self._record_success(event_type, dict(details))
 
     def _authorize(
         self, request: AuthorizationRequest, *, authenticated_agent_id: str, budget_cost: int,
