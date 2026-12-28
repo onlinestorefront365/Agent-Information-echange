@@ -134,6 +134,17 @@ Status: **Proposed; subject to source inspection and conformance tests.**
 - Tool capability model: Agents may use GitHub and other permissible integrations for actions such as repository/branch inspection, scoped branch and commit creation, opening/updating PRs, issue operations, comments, and review requests when their grants authorize the exact provider, resource, and operation. PR merge is a separate high-impact capability governed by merge-policy.md. Tool access alone never implies permission. Existing prohibitions on GitHub Actions, deployments, publishing, secrets, destructive, administrative, and billable operations remain unless explicitly changed by the owner.
 - Implementation consequence: Update task/grant schemas, delegation runtime, policy evaluation, and conformance tests to support recursive delegation and action-level tool capabilities without fixed child-count or depth limits. Runtime implementation remains outstanding.
 
+### D-010: AIX authority governs a Quik-derived execution-plane enforcement pipeline
+- Status: Proposed. Records the project owner's stated direction of 2026-12-27; becomes Accepted when the owner confirms it here.
+- Amends or supersedes: none. It specializes D-001 (AIX governs), D-008 and D-009 (delegation), and answers the open question about the contents of `agent-tool-middleware.zip` (see `aix/enforcement/PROVENANCE.md`).
+- Rationale: Quik provides enforcement capabilities AIX lacks (strict argument validation, row-level tenant ownership, risk-gated approval bound to exact arguments, tool timeouts). Quik has no delegation, attenuation, lineage, revocation, or replay protection for ordinary calls. AIX delegation must therefore govern Quik's pipeline, not the reverse.
+- Flow: AIX verifies the grant and lineage and charges budget; the pipeline derives a bounded context from that grant; Quik-derived stages validate arguments, check tenant ownership, and gate risk; gated calls need an independent approval; the tool runs only after every stage completes; execution evidence enters the AIX audit chain.
+- Required properties: (1) ambient roles never exist or override grants; (2) the pipeline has a fixed stage order, and an empty, shortened, no-op, or reordered pipeline denies; (3) approval is an AIX-authorized `approval.decide` operation with lineage-disjoint reviewer independence and an atomic compare-and-set decision.
+- Independence rule: a reviewer is independent only if no agent appears in both the reviewer's and the requester's validated grant chains. A reviewer therefore needs a separately issued root grant or a disjoint delegation branch. This is intentionally strict and may be relaxed only by a later decision that names this one.
+- Kernel changes: additive and backward compatible (`now`, `authorize(budget_cost)`, `grant_lineage`, `record_enforcement_event`), in their own commit.
+- Not imported: Quik RBAC, in-memory budget and audit middleware, the webhook endpoint, and the Redis store (reasons in PROVENANCE.md).
+- Evidence and limits: `tests/test_enforcement.py` and `tests/test_kernel_extensions.py`; guard mutations were checked. Not proven: transport authentication of reviewers, a distributed approval store, tool sandboxing, the FINDING-01 to 05 kernel gaps in SECURITY-CONFORMANCE.md, and the unwired `merge_authorization.py`. Approval state and ticket integrity share the unauthenticated-state limitation of FINDING-02 to 04.
+
 ## Open decisions and questions
 
 - What exact Quik source files and tests are inside agent-tool-middleware.zip?

@@ -93,6 +93,20 @@ Each test states the desired behavior and fails today. An unexpected success mea
 | FINDING-04 | BUDGET-01 | The `budgets` counters are unauthenticated and can be reset. | Same as FINDING-02. |
 | FINDING-05 | AUDIT-01 | Deleting the newest audit rows leaves a chain that still verifies. | An externally anchored audit head or checkpoint. |
 
+### AIX-003: enforcement layer evidence map (branch `development/aix-003-quik-enforcement`)
+
+| ID | Invariant | Evidence |
+|---|---|---|
+| ENF-01 | Ambient roles never grant or override authority. | `test_action_outside_grant_is_denied_and_context_has_no_roles`, `test_revoked_grant_stops_before_any_enforcement_stage` |
+| ENF-02 | An empty, shortened, no-op, or reordered pipeline denies. | `test_empty_removed_noop_or_reordered_stages_deny_without_executing`, `test_registration_and_construction_are_fail_closed` |
+| ENF-03 | The tool runs only after authorization, schema, ownership, and risk stages. | `test_authorized_call_executes_with_grant_derived_context_and_audit`, `test_schema_rejects_injected_fields_before_ownership`, `test_tenant_isolation_denies_other_tenants_resources` |
+| ENF-04 | Approval is bound to exact arguments, single use, and expires on the kernel clock. | `test_high_risk_needs_independent_approval_and_is_single_use`, `test_tampered_arguments_do_not_ride_on_an_existing_approval`, `test_approval_expires_with_the_kernel_clock` |
+| ENF-05 | Approval is an AIX-authorized operation with lineage-disjoint reviewer independence. | `test_reviewer_must_be_authorized_independent_and_bound_to_the_verdict` |
+| ENF-06 | Competing decisions resolve atomically, exactly once. | `test_competing_decisions_are_atomic` |
+| ENF-07 | Execution requires a committed audit event; audit failure blocks the tool. | `test_audit_outage_before_execution_blocks_the_tool` |
+
+Limits: the approval store is in-memory and single-process; reviewer identity must come from an authenticated transport; the stage-completion check is an in-process control, not a sandbox; handlers still run under whatever isolation the host provides.
+
 ### Observations that are not yet tests
 
 - **Merge evaluator not integrated.** `aix_governance/merge_authorization.py` is separate from the kernel and still permits: a merge into a repo and branch pair the grant never paired (repository and branch sets are independent); the verifier being the executor; one grant covering many PRs; and caller-supplied `now`, `revoked`, and root grant. It must be rebuilt on kernel grants or retired before merge authority is claimed.
