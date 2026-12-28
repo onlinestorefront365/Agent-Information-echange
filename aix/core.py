@@ -207,10 +207,15 @@ class AIX:
                 "SELECT sequence,event,previous_hash,event_hash FROM audit ORDER BY sequence"
             ).fetchall()
             for expected_sequence, (sequence, raw, stored_previous, digest) in enumerate(rows, 1):
-                event = json.loads(raw)
+                try:
+                    event = json.loads(raw)
+                except (TypeError, ValueError):
+                    return False
+                if not isinstance(event, dict):
+                    return False
                 expected = hmac.new(self._audit_key, _json(event).encode(), hashlib.sha256).hexdigest()
-                if (sequence != expected_sequence or event["sequence"] != sequence
-                    or stored_previous != previous or event["previous_hash"] != previous
+                if (sequence != expected_sequence or event.get("sequence") != sequence
+                    or stored_previous != previous or event.get("previous_hash") != previous
                     or not hmac.compare_digest(expected, digest)):
                     return False
                 previous = digest
