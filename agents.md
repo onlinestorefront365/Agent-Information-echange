@@ -14,7 +14,7 @@ AIX is the intended authority and enforcement architecture. Its full runtime gov
 
 Until AIX enforcement is implemented and independently tested:
 
-- The owner delegates an objective and bounded authority to AIX as the first delegate. AIX may carry out and coordinate downstream work within that root grant without requesting approval for each routine operation. This includes merging eligible PRs when the root grant includes `repository.pull_request.merge` and scopes the repository and target branch. Each merge still requires an independent AIX policy decision and verification under merge-policy.md. Agent identity, PR authorship, task acceptance, and ordinary write access do not imply merge authority.
+- The owner delegates an objective and bounded authority to AIX as the first delegate. AIX may coordinate and carry out downstream work within that root grant, and may delegate attenuated subtasks when `delegate` is explicitly granted. During bootstrap, agents may inspect, branch, commit, test, review, and open or update PRs within scope, but only the project owner may merge. A general root assignment, repository write access, or the future merge capability specification does not authorize an agent to merge.
 - Agents receive only the task scope explicitly delegated to them.
 - A task assignment is not permission to modify unrelated files, expand scope, or change policy. Delegation is default-deny and is a distinct capability named `delegate`. A delegate may create child tasks only when its own grant explicitly includes `delegate`; every child grant must explicitly and attenuatedly include `delegate` if that child may subdelegate. Silence, task ownership, or prior delegation does not imply this capability. Every child grant must be recorded and independently validated.
 - Agents must not grant themselves authority based on identity, reputation, prior work, tool access, or another agent's approval.
@@ -30,7 +30,7 @@ Until AIX enforcement is implemented and independently tested:
 - The original Quik repository is a preserved source and history reference. Do not modify it as part of this integration.
 - Do not merge, close, or retarget existing pull requests unless the task explicitly concerns that exact PR and the merge policy authorizes the operation.
 - The existing project boundary keeping AIX `main` untouched remains in force for this integration unless the project owner explicitly changes it.
-- AIX may merge eligible PRs into a target branch included in the originating owner-to-AIX root grant, without a separate human approval for each PR, after satisfying every gate in merge-policy.md. Never bypass GitHub's native branch protections.
+- Only the project owner may merge PRs during the current bootstrap phase. Agents must stop at an opened PR and request owner review/merge. This restriction can change only through an explicit project-owner decision recorded in decisions.md. Never bypass GitHub's native branch protections.
 - AIX is the first delegate and orchestrator. Child agents receive attenuated assignments only. A child cannot inherit AIX's full root authority, approve its own work, or merge unless the child grant explicitly delegates that exact capability and scope.
 - Do not create GitHub Actions, workflow files, or other CI automation.
 - Do not perform deployments, publish packages, rotate credentials, alter secrets, or run potentially billable operations without explicit project-owner authorization.
@@ -112,7 +112,7 @@ For GitHub, AIX should support separately authorizable capabilities, including a
 - updating an authorized pull request, including its description and permitted metadata;
 - commenting, requesting review, and submitting reviews when the grant explicitly permits the action;
 - reading issues and pull requests, creating or updating issues, and linking work items when authorized;
-- merging a pull request only through the dedicated `repository.pull_request.merge` capability and the full controls in section 8 / merge-policy.md.
+- preparing a PR for owner merge; `repository.pull_request.merge` remains a future architectural capability and is not currently delegated to agents.
 
 These are distinct operations, not one blanket `github.write` permission. Grants should identify provider, repository or resource, operation, target branch where relevant, and any limits. An agent may open or update a PR without thereby gaining permission to approve or merge it. A PR author cannot be its sole verifier. A child agent may perform any listed operation only when its own attenuated grant includes that operation and scope; the delegating agent may retain permitted orchestration operations at its own layer.
 
@@ -120,21 +120,22 @@ The same rule applies to other permissible integrations and tools: define action
 
 Do not add GitHub Actions or workflow automation. Deployments, package publication, secret or credential changes, repository administration, destructive operations, and potentially billable actions remain blocked unless the owner-to-AIX grant explicitly includes the exact capability and scope; where existing project controls require explicit owner authorization, those controls remain in force.
 
-## 8. AIX pull-request merge authority
+## 8. Pull-request handoff and owner-only merge (current bootstrap)
 
-AIX is intended to merge its own eligible pull requests. This is a privileged operation, not a convenience action.
+**Current operational rule: agents do not merge. The project owner alone performs merges.** This applies even if an agent has repository write access, a connected GitHub credential, or a task description that discusses the future `repository.pull_request.merge` capability. Agents may prepare, verify, document, and open PRs, then stop and hand the exact PR and head SHA to the owner.
 
-- The merge executor must request the dedicated `repository.pull_request.merge` capability for the exact repository, PR number, base branch, head branch, and head commit SHA.
-- The PR author cannot be its sole verifier. A separate verifier must inspect the diff and record a decision bound to the exact head SHA.
-- Required tests and checks must have recorded evidence. Because GitHub Actions are prohibited, use documented local/manual test evidence; never pretend a missing CI check passed.
-- The merge policy must confirm the target base branch is included in the originating owner-to-AIX root grant, the PR is open and not draft, the merge is conflict-free, required reviews are satisfied, no blocking review threads remain, and the head SHA has not changed since verification.
-- The authorization grant must be task-scoped, short-lived, single-use, revocable, and checked immediately before the merge. Any change to the PR head, base, review state, test evidence, or policy invalidates the prior decision and requires re-evaluation.
-- Default deny. If evidence or a required service is unavailable, do not merge.
-- Current integration target: `integration/aix-quik-unification`, consistent with the existing instruction to leave AIX `main` untouched. Future targets require inclusion in the originating owner-to-AIX root grant; no per-PR human approval is required once that authority is granted.
-- Merging must use GitHub's normal merge endpoint and honor all repository branch protections. No force updates, protection bypasses, or direct ref manipulation as a substitute for merging.
-- The merge result, actor, authorization decision, verifier, exact head SHA, base branch, merge method, timestamp, and resulting merge SHA must be recorded in the audit trail.
+The future AIX merge capability remains a design target, not active bootstrap authority. It may be activated only by a new explicit project-owner decision recorded in `decisions.md`, after the runtime authorization, independent-verification, exact-SHA, revocation, and enforcement controls are implemented and tested.
 
-Until the AIX runtime enforces these controls, this section is a specification, not an operational guarantee. Do not claim autonomous self-merging is live merely because a connected GitHub account can merge a PR.
+For every PR handoff, agents must provide:
+- repository and PR URL/number;
+- exact base branch, head branch, and head SHA;
+- task ID and parent task ID;
+- concise scope summary and changed-file list;
+- exact manual test commands, environment, exit status, and commit SHA tested;
+- independent review findings and unresolved comments;
+- known risks, limitations, and any unverified behavior.
+
+Agents must not merge, use direct ref updates as a substitute for merging, force-push, delete branches, alter branch protections, or change repository administration settings. Only the project owner decides whether and when to merge.
 
 ## 9. Change and decision discipline
 
