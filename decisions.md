@@ -144,3 +144,13 @@ Status: **Proposed; subject to source inspection and conformance tests.**
 - What is the final repository layout after the source inventory?
 
 Update this file whenever a decision is accepted, rejected, superseded, or materially changed.
+
+
+### D-011: Owner-only merge authority during bootstrap
+- Status: Accepted; current operational authority rule.
+- Rationale: The project owner explicitly retained merge authority while allowing agents to perform scoped repository work and prepare pull requests. AIX runtime merge enforcement is not yet implemented and independently verified, so allowing agents to merge would create a gap between the documented future architecture and the actual enforcement available today.
+- Operational rule: During bootstrap, only the project owner may merge any pull request. Agents may inspect repositories, create scoped task branches and commits, run authorized local/manual checks, request review, and open or update PRs. They must stop at PR handoff. No agent may merge, approve its own work as the sole verifier, force-push, update refs as a merge substitute, delete branches, or alter repository administration and protection settings.
+- Relationship to prior decisions: D-006 and D-007 remain preserved as future architecture goals for AIX-controlled merging, but their autonomous-merge permission is inactive during bootstrap. This decision governs current operations and overrides any conflicting wording in agents.md or merge-policy.md until the project owner explicitly changes it.
+- Scope: All AIX repository branches, including integration/aix-quik-unification; main remains outside agent write scope.
+- Revisit condition: The owner may activate AIX merge authority only through a new explicit decision after the merge capability is implemented, independently verified, and protected by the required repository controls.
+- Verification: Documentation and PR workflow only. This decision does not itself create GitHub branch protection or prove runtime enforcement.
