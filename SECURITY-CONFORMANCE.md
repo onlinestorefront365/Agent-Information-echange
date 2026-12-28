@@ -71,6 +71,35 @@ The current integration implementation is a reference kernel. Passing its tests 
 
 These are not optional documentation notes. Each requires a concrete design and evidence before the corresponding production claim can be made.
 
+## AIX-002 hardening and known findings
+
+Branch: `development/aix-002-conformance-hardening`, based on `development/aix-001-security-conformance`.
+
+AIX-002 is a separate scoped work item, as required by the AIX-001 boundary below. It contains exactly one kernel change, isolated in its own commit, plus test hardening:
+
+- `verify_audit_chain` previously raised `KeyError` on a tampered event that lacked a `sequence` key, which made `tests/test_core.py::test_audit_tampering_is_detected` fail on integration head `8b0541d`. It now returns `False` for unparsable, non-object, or structurally incomplete events.
+- Existing AIX-001 assertions now check the denial reason, so an unrelated denial can no longer satisfy a test. The non-delegable test requests only actions the parent holds, so it fails if the `delegate` check is removed (verified by mutation).
+- New tests cover authorization and mid-chain revocation at depth 64, and a database writer without the signing key modifying or inserting grants.
+
+### Known findings (recorded as `expectedFailure` tests)
+
+Each test states the desired behavior and fails today. An unexpected success means a fix landed and the decorator must be removed deliberately.
+
+| ID | Invariant | Finding | Needed to close |
+|---|---|---|---|
+| FINDING-01 | LINEAGE-01 | Task IDs may repeat within a lineage (`T0 -> T1 -> T0`) through the public `delegate()` API. | Reject a child task ID that already appears in the ancestor chain; decide on global task-ID uniqueness. |
+| FINDING-02 | REVOKE-01 | The `revoked` table is unauthenticated. A database-only writer can delete rows and revive a revoked grant while the audit chain still verifies. | Authenticate or hash-chain revocation state, or place it in an enforcement-owned store. |
+| FINDING-03 | REPLAY-01 | The `nonces` table is unauthenticated; deleting rows re-enables replay. | Same as FINDING-02. |
+| FINDING-04 | BUDGET-01 | The `budgets` counters are unauthenticated and can be reset. | Same as FINDING-02. |
+| FINDING-05 | AUDIT-01 | Deleting the newest audit rows leaves a chain that still verifies. | An externally anchored audit head or checkpoint. |
+
+### Observations that are not yet tests
+
+- **Merge evaluator not integrated.** `aix_governance/merge_authorization.py` is separate from the kernel and still permits: a merge into a repo and branch pair the grant never paired (repository and branch sets are independent); the verifier being the executor; one grant covering many PRs; and caller-supplied `now`, `revoked`, and root grant. It must be rebuilt on kernel grants or retired before merge authority is claimed.
+- **Scaling with unbounded depth and fan-out.** `authorize` updates a budget row for every ancestor inside one global write transaction, and `revoke` rescans the whole grants table for each descendant. Cost grows with depth and total grant count. A parent-to-child index and a measured performance bound are needed.
+- **Sibling budget starvation.** Descendants share ancestor budget, so one child can exhaust a parent's budget. This is a design decision to record; no reservation mechanism exists.
+- **Verifier independence.** Independence is defined as a different identity string. Under recursive delegation, author, verifier, and executor can share one delegation lineage. A lineage-based definition is required in the specification.
+
 ## Scope boundaries for AIX-001
 
 This work package may add conformance documentation and tests on its own development branch.
