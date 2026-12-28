@@ -39,7 +39,7 @@ A test pass is evidence for a bounded claim, not proof of total security.
 | LINEAGE-01 | Every child grant remains linked to its actual parent task and grant. | Runtime ancestry validation. | Re-sign altered ancestry in test storage and verify denial. | Expanded adversarial coverage. |
 | TIME-01 | Authority is valid only inside its own and every ancestor's temporal window. | Expired grant and child-window checks. | Add explicit parent-window escalation cases. | Expanded coverage. |
 | ACTION-01 | Authorization is bound to the exact action, resource, and parameters executed. | Action substitution and parameter-binding tests. | Retain as mandatory gate. | Covered at in-process executor boundary. |
-| REPLAY-01 | A request nonce is single-use and survives process restart. | `test_revocation_and_nonce_survive_restart`. | Verify reuse is denied across two live kernel instances. | Expanded coverage. |
+| REPLAY-01 | A request nonce is single-use and survives process restart. | `test_revocation_and_nonce_survive_restart`. | Verify concurrent reuse is denied across two live kernel instances. | Expanded coverage. |
 | REVOKE-01 | Revocation of an ancestor invalidates all descendants. | `test_parent_revocation_contains_all_descendants`. | Verify denial from a separately opened kernel instance. | Expanded coverage. |
 | BUDGET-01 | Descendants share ancestor budget; delegation cannot multiply it. | Shared ancestor budget tests. | Retain as mandatory gate. | Covered in reference database model. |
 | AUDIT-01 | Audit modification is detectable. | `test_audit_tampering_is_detected`. | Retain as mandatory gate. | Covered only relative to local key and available chain. |
