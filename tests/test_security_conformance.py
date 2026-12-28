@@ -12,7 +12,7 @@ from aix import AIX, AuthorizationRequest, Denied, HMACSigner, ReplayDetected, p
 
 
 class Clock:
-    def __init__(self, value):
+    def __init__(self):
         from datetime import datetime, timezone
         self.value = datetime(2026, 12, 26, 12, 0, tzinfo=timezone.utc)
 
@@ -24,7 +24,7 @@ class SecurityConformanceTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.database = os.path.join(self.tmp.name, "aix-conformance.sqlite3")
-        self.clock = Clock(None)
+        self.clock = Clock()
         self.signer_key = b"s" * 32
         self.audit_key = b"a" * 32
         self.instances = []
