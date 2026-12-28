@@ -7,7 +7,9 @@ import json
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 from aix import AIX, AuthorizationRequest, Denied, HMACSigner, ReplayDetected, parameters_digest
 
 
@@ -165,12 +167,23 @@ class SecurityConformanceTests(unittest.TestCase):
                 self.request(child), authenticated_agent_id="worker"
             )
 
-    def test_nonce_is_single_use_across_two_live_kernel_instances(self):
+    def test_nonce_is_single_use_under_concurrent_live_kernel_instances(self):
         other = self.new_aix()
         request = self.request(self.root, nonce="shared-live-instance-nonce")
-        self.aix.authorize(request, authenticated_agent_id="planner")
-        with self.assertRaises(ReplayDetected):
-            other.authorize(request, authenticated_agent_id="planner")
+        barrier = Barrier(2)
+
+        def attempt(instance):
+            barrier.wait()
+            try:
+                instance.authorize(request, authenticated_agent_id="planner")
+                return "allowed"
+            except ReplayDetected:
+                return "replay-denied"
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(attempt, (self.aix, other)))
+
+        self.assertCountEqual(outcomes, ["allowed", "replay-denied"])
 
     def test_ancestor_revocation_is_visible_to_another_live_instance(self):
         other = self.new_aix()
