@@ -1,10 +1,10 @@
 # AIX Pull Request Merge Policy
 
-Status: **Accepted policy specification; runtime enforcement not yet implemented.**
+Status: **Accepted future architecture specification; autonomous merge is disabled during the current bootstrap phase by D-011.**
 
 ## Purpose
 
-AIX must be capable of merging its own eligible pull requests. Merge authority is a distinct, high-impact capability. It is never implied by agent identity, reputation, repository write access, task acceptance, authorship, or prior successful merges.
+AIX may eventually be capable of merging its own eligible pull requests. Merge authority is a distinct, high-impact capability. It is never implied by agent identity, reputation, repository write access, task acceptance, authorship, or prior successful merges. **Current bootstrap rule: only the project owner may merge. Agents must stop at PR handoff.**
 
 The governing capability is:
 
@@ -14,9 +14,9 @@ A merge is permitted only when the policy decision point authorizes the exact op
 
 ## Authority separation
 
-The owner authorizes the root objective and its bounded capabilities once, at the owner-to-AIX delegation boundary. AIX is the first delegate and orchestrator. It does not need a new human approval for every downstream operation that is already within that root grant. AIX must still make a fresh policy decision for each protected operation.
+During the current bootstrap phase, the owner remains the exclusive merge authority. AIX is the first delegate and orchestrator for scoped work, but neither AIX nor child agents may merge. The future model in which AIX can merge under a root grant is inactive until the owner explicitly activates it under D-011. This avoids treating an unimplemented runtime policy as an operational permission.
 
-Child agents receive attenuated child grants. Their authority ends at their assigned task boundary. They cannot use AIX's root grant directly, expand it, or perform a merge unless the child grant explicitly delegates the merge capability and exact scope. AIX may retain the merge capability at the orchestration layer and merge the completed work itself.
+Child agents receive attenuated child grants. Their authority ends at their assigned task boundary. They cannot use AIX's root grant directly or expand it. No agent, including AIX, may merge during bootstrap, even if a future grant schema contains a merge capability.
 
 - **Authoring agent:** proposes changes and opens or updates a PR within its delegated scope.
 - **Independent verifier:** reviews the diff, architecture impact, security implications, and evidence. The author cannot be the sole verifier.
@@ -80,7 +80,7 @@ For the current AIX + Quik integration, the authorized working scope is:
 - Repository: `onlinestorefront365/Agent-Information-echange`
 - Target branch: `integration/aix-quik-unification`
 
-This follows the existing project instruction to leave AIX `main` untouched. The root owner-to-AIX task grant is the source of operational authority. AIX may merge qualifying PRs within that grant without asking the owner to approve each PR separately. A future root task may include additional repositories or branches if the owner explicitly delegates them.
+This follows the existing project instruction to leave AIX `main` untouched. The root owner-to-AIX task grant is the source of operational authority. Only the project owner may merge during bootstrap. Agents may open and update PRs within their assigned scope and must hand them to the owner. The future AIX merge lifecycle described elsewhere in this document is not active permission.
 
 The following remain prohibited unless explicitly included in a new owner authorization or changed project boundary:
 
@@ -93,7 +93,9 @@ The following remain prohibited unless explicitly included in a new owner author
 
 This initial boundary allows AIX to prove its merge lifecycle on the integration branch before the owner considers expanding it.
 
-## Execution protocol
+## Execution protocol (future capability; disabled during bootstrap)
+
+The following protocol describes a future AIX-controlled merge implementation. It is not permission to merge under D-011. Until the owner explicitly activates that capability, agents stop after preparing the PR handoff described above.
 
 1. Receive a merge proposal for a specific PR and head SHA.
 2. Validate task lineage, delegation scope, caller identity, and temporal authority.
